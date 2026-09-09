@@ -5566,8 +5566,10 @@ export default function Game() {
               raceRoundWinnerRef.current = null;
               raceRoundLoserXRef.current = gs.player.x;
               raceInterRoundTransitionRef.current = false;
-              gs.gamePhase = 'race-countdown';
-              gs.raceCountdownTimer = 3500;
+               // A contagem regressiva acontece somente na largada da série.
+               // As rodadas seguintes começam imediatamente.
+               gs.gamePhase = 'playing';
+               gs.raceCountdownTimer = 0;
               gs.victoryTimer = 0;
             } else {
               // Quando Horácio vence, mantém a regra existente: ele volta ao
@@ -5598,8 +5600,9 @@ export default function Game() {
                 racePlayerRef.current.onGround = true;
               }
               next.camera.x = 0;
-              next.gamePhase = 'race-countdown';
-              next.raceCountdownTimer = 3500;
+               // Não repetir 3, 2, 1, GO entre rounds da mesma corrida.
+               next.gamePhase = 'playing';
+               next.raceCountdownTimer = 0;
             }
           } else if (spaceJustPressed.current) {
             resetGame('race');
