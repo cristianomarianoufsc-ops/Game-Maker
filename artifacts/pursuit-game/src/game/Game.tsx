@@ -5058,7 +5058,6 @@ export default function Game() {
             undefined,
             undefined,
             _raceDroneTarget,
-            gs.gameMode === 'race',
           );
           if (shakeAmount > 0) gs.screenShake = shakeAmount;
           if (gs.bullets.length > _prevBulletCount) {

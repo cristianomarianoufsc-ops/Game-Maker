@@ -1652,12 +1652,10 @@ export function updateDrone(
   customOffsetX?: number,
   customOffsetY?: number,
   targetOverride?: Player,
-  disableFireEscapeMagnet = false,
 ): number {
   let shakeAmount = 0;
-  // Race mode passes the runner currently in front. The fire-escape magnet is
-  // intentionally disabled there so a trailing runner cannot pull the drone
-  // away from the leader.
+  // Race mode passes the runner currently in front. All special fire-escape
+  // behavior below therefore follows the leader, not the trailing runner.
   player = targetOverride ?? player;
 
   const offsetX = customOffsetX ?? DRONE_TARGET_OFFSET_X;
@@ -1686,7 +1684,6 @@ export function updateDrone(
     }
   }
   const playerNearFireEscape =
-    !disableFireEscapeMagnet &&
     minLadderDist < FIRE_ESCAPE.PLAT_W / 2 + 60 &&
     player.y < GROUND_Y - 60;
 
