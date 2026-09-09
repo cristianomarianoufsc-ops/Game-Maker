@@ -294,6 +294,19 @@ function getRaceLeaderProgress(player: Player): number {
   return player.x;
 }
 
+function getRaceLeader(player: Player, rival: Player): Player {
+  const playerAlive = player.state !== 'dead';
+  const rivalAlive = rival.state !== 'dead';
+
+  if (playerAlive && rivalAlive) {
+    return getRaceLeaderProgress(rival) > getRaceLeaderProgress(player)
+      ? rival
+      : player;
+  }
+
+  return rivalAlive ? rival : player;
+}
+
 function getPlatformKey(platform: Platform): string {
   return `${platform.type}:${platform.x}:${platform.y}:${platform.w}:${platform.h}:${Math.round(platform.rotation ?? 0)}`;
 }
@@ -5056,18 +5069,7 @@ export default function Game() {
           let _raceDroneTarget: Player | undefined;
           if (gs.gameMode === 'race' && gs.raceDroneEnabled && racePlayerRef.current) {
             const _racePlayer = racePlayerRef.current as Player;
-            const _horacioAlive = gs.player.state !== 'dead';
-            const _rivalAlive = _racePlayer.state !== 'dead';
-            if (_horacioAlive && _rivalAlive) {
-              _raceDroneTarget =
-                getRaceLeaderProgress(_racePlayer) > getRaceLeaderProgress(gs.player)
-                  ? _racePlayer
-                  : gs.player;
-            } else if (_rivalAlive) {
-              _raceDroneTarget = _racePlayer;
-            } else {
-              _raceDroneTarget = gs.player;
-            }
+            _raceDroneTarget = getRaceLeader(gs.player, _racePlayer);
           }
           const shakeAmount = updateDrone(
             gs.drone,
@@ -6089,7 +6091,11 @@ export default function Game() {
         (gs.gameMode !== 'wall-test' || editorDroneEnabledRef.current) &&
         !(gs.gameMode === 'race' && !gs.raceDroneEnabled)
       ) {
-        drawDrone(ctx, gs);
+        const _raceDroneRenderTarget =
+          gs.gameMode === 'race' && racePlayerRef.current
+            ? getRaceLeader(gs.player, racePlayerRef.current)
+            : gs.player;
+        drawDrone(ctx, gs, _raceDroneRenderTarget);
         drawBullets(ctx, gs);
       }
       // ── No modo editor, o Horácio é redesenhado por último para ficar sempre
