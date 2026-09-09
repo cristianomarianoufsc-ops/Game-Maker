@@ -33,7 +33,7 @@ import {
   PLAYER_MAX_HEALTH, SHOOT_COOLDOWN, BULLET_SPEED, CAMERA_LEAD_X, COLORS,
   DIVE_ENERGY_MAX, PLAYER_SPEED,
 } from './constants';
-import { generateLevel, generateBuildings, generateWallTestLevel, generateTrainingLevel, markRaceStoryPhysicsBoxes } from './level';
+import { generateLevel, generateBuildings, generateWallTestLevel, generateTrainingLevel, markRaceStoryPhysicsBoxes, FIRE_ESCAPES } from './level';
 import {
   updatePlayer, updateDrone, updateBullets, updateParticles, spawnParticleHelper,
   updateFallingBoxes, updateFlyingTires, updateDogs, updateBystanders,
@@ -275,6 +275,24 @@ const CONTROLS_H = 68; // px reserved below canvas for mobile buttons
 const RACE_RIVAL_START_X = 140; // uma passada à frente do jogador (x=100)
 const EDITOR_DELETED_PLATFORMS_STORAGE_KEY = 'pursuit-deleted-platforms-v1';
 const EDITOR_CUSTOM_SPRITES_STORAGE_KEY = 'pursuit-custom-sprites-v1';
+
+function getRaceLeaderProgress(player: Player): number {
+  const playerCenterX = player.x + player.w / 2;
+  const escapeIndex = FIRE_ESCAPES.findIndex((escape) =>
+    playerCenterX > escape.WALL_X - 120 &&
+    playerCenterX < escape.WALL_X + escape.WALL_W + 120 &&
+    player.y < GROUND_Y - 60,
+  );
+
+  if (escapeIndex >= 0) {
+    // Na escada, a altura é o progresso: quanto menor o Y, mais à frente.
+    // O WALL_X mantém a ordem entre prédios diferentes.
+    const escape = FIRE_ESCAPES[escapeIndex];
+    return escape.WALL_X + Math.max(0, GROUND_Y - player.y);
+  }
+
+  return player.x;
+}
 
 function getPlatformKey(platform: Platform): string {
   return `${platform.type}:${platform.x}:${platform.y}:${platform.w}:${platform.h}:${Math.round(platform.rotation ?? 0)}`;
@@ -5041,7 +5059,10 @@ export default function Game() {
             const _horacioAlive = gs.player.state !== 'dead';
             const _rivalAlive = _racePlayer.state !== 'dead';
             if (_horacioAlive && _rivalAlive) {
-              _raceDroneTarget = _racePlayer.x > gs.player.x ? _racePlayer : gs.player;
+              _raceDroneTarget =
+                getRaceLeaderProgress(_racePlayer) > getRaceLeaderProgress(gs.player)
+                  ? _racePlayer
+                  : gs.player;
             } else if (_rivalAlive) {
               _raceDroneTarget = _racePlayer;
             } else {
