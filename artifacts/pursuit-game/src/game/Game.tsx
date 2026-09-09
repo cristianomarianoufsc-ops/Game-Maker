@@ -5048,7 +5048,18 @@ export default function Game() {
               _raceDroneTarget = gs.player;
             }
           }
-          const shakeAmount = updateDrone(gs.drone, gs.player, gs.bullets, dt, spawnP, droneSolidPlatsRef.current, undefined, undefined, _raceDroneTarget);
+          const shakeAmount = updateDrone(
+            gs.drone,
+            gs.player,
+            gs.bullets,
+            dt,
+            spawnP,
+            droneSolidPlatsRef.current,
+            undefined,
+            undefined,
+            _raceDroneTarget,
+            gs.gameMode === 'race',
+          );
           if (shakeAmount > 0) gs.screenShake = shakeAmount;
           if (gs.bullets.length > _prevBulletCount) {
             // Só toca se o drone estiver visível na tela de Horácio;
