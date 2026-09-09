@@ -273,14 +273,15 @@ function clonePlatformSnapshot(snapshot: Platform[]): Platform[] {
 
 const CONTROLS_H = 68; // px reserved below canvas for mobile buttons
 const RACE_RIVAL_START_X = 140; // uma passada à frente do jogador (x=100)
+const RACE_LEADER_SWITCH_MARGIN = 48;
 const EDITOR_DELETED_PLATFORMS_STORAGE_KEY = 'pursuit-deleted-platforms-v1';
 const EDITOR_CUSTOM_SPRITES_STORAGE_KEY = 'pursuit-custom-sprites-v1';
 
 function getRaceLeaderProgress(player: Player): number {
   const playerCenterX = player.x + player.w / 2;
   const escapeIndex = FIRE_ESCAPES.findIndex((escape) =>
-    playerCenterX > escape.WALL_X - 120 &&
-    playerCenterX < escape.WALL_X + escape.WALL_W + 120 &&
+    playerCenterX > escape.PLAT_X - 20 &&
+    playerCenterX < escape.PLAT_X + escape.PLAT_W + 20 &&
     player.y < GROUND_Y - 60,
   );
 
@@ -294,14 +295,21 @@ function getRaceLeaderProgress(player: Player): number {
   return player.x;
 }
 
-function getRaceLeader(player: Player, rival: Player): Player {
+function getRaceLeader(
+  player: Player,
+  rival: Player,
+  previousLeader: 'player' | 'rival' = 'player',
+): Player {
   const playerAlive = player.state !== 'dead';
   const rivalAlive = rival.state !== 'dead';
 
   if (playerAlive && rivalAlive) {
-    return getRaceLeaderProgress(rival) > getRaceLeaderProgress(player)
-      ? rival
-      : player;
+    const playerProgress = getRaceLeaderProgress(player);
+    const rivalProgress = getRaceLeaderProgress(rival);
+    if (previousLeader === 'rival') {
+      return playerProgress > rivalProgress + RACE_LEADER_SWITCH_MARGIN ? player : rival;
+    }
+    return rivalProgress > playerProgress + RACE_LEADER_SWITCH_MARGIN ? rival : player;
   }
 
   return rivalAlive ? rival : player;
@@ -742,6 +750,8 @@ export default function Game() {
   const ghostPlayerRef = useRef<Player | null>(null);
   const ghostEnabledRef = useRef(false);
   const racePlayerRef = useRef<Player | null>(null);
+  const raceDroneLeaderRef = useRef<'player' | 'rival'>('player');
+  const raceDroneTargetRef = useRef<Player | null>(null);
   const raceRoundWinnerRef = useRef<'player' | 'rival' | null>(null);
   const raceRoundLoserXRef = useRef(80);
   const raceInterRoundTransitionRef = useRef(false);
@@ -1499,6 +1509,8 @@ export default function Game() {
     racePlayerRef.current = gameMode === 'race'
       ? createGhostPlayer(RACE_RIVAL_START_X, GROUND_Y - PLAYER_H)
       : null;
+    raceDroneLeaderRef.current = 'player';
+    raceDroneTargetRef.current = null;
     raceRoundWinnerRef.current = null;
     raceRoundLoserXRef.current = 80;
     raceInterRoundTransitionRef.current = false;
@@ -4880,13 +4892,12 @@ export default function Game() {
               _rivalPlats,
               dt,
               spawnP,
-              // allowBoxClimb=true permite escalar caixas (ferrovelho e outros
-              // obstáculos de caixas), mas DESATIVA canJumpOffWall em physics.ts
-              // (`&& !allowBoxClimb`), impedindo a ejeção lateral do wall-run
-              // necessária para o tic-tac no muro x:36321.
-              // Solução: usa true no geral (para caixas) e false apenas na zona
-              // do tic-tac (x ≥ 35000), replicando exatamente o ghost de história.
-              _rival.x < 35000,
+              // Com o drone ativo, o rival usa a mesma física da História:
+              // as caixas do ferro-velho são paredes e ele espera os tiros
+              // abrirem o caminho. A exceção allowBoxClimb só existe na
+              // Corrida sem drone; no trecho final ela continua desligada
+              // para permitir a ejeção lateral do tic-tac.
+              !gs.raceDroneEnabled && _rival.x < 35000,
               _prioritizeUpperJunkyardBox,
             );
 
@@ -5069,8 +5080,14 @@ export default function Game() {
           let _raceDroneTarget: Player | undefined;
           if (gs.gameMode === 'race' && gs.raceDroneEnabled && racePlayerRef.current) {
             const _racePlayer = racePlayerRef.current as Player;
-            _raceDroneTarget = getRaceLeader(gs.player, _racePlayer);
+            _raceDroneTarget = getRaceLeader(
+              gs.player,
+              _racePlayer,
+              raceDroneLeaderRef.current,
+            );
+            raceDroneLeaderRef.current = _raceDroneTarget === _racePlayer ? 'rival' : 'player';
           }
+          raceDroneTargetRef.current = _raceDroneTarget ?? gs.player;
           const shakeAmount = updateDrone(
             gs.drone,
             gs.player,
@@ -6093,7 +6110,8 @@ export default function Game() {
       ) {
         const _raceDroneRenderTarget =
           gs.gameMode === 'race' && racePlayerRef.current
-            ? getRaceLeader(gs.player, racePlayerRef.current)
+            ? raceDroneTargetRef.current ??
+              getRaceLeader(gs.player, racePlayerRef.current, raceDroneLeaderRef.current)
             : gs.player;
         drawDrone(ctx, gs, _raceDroneRenderTarget);
         drawBullets(ctx, gs);
