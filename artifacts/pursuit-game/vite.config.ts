@@ -180,6 +180,13 @@ export default defineConfig({
     strictPort: true,
     host: '0.0.0.0',
     allowedHosts: true,
+    // Em dev o api-server roda separado (localPort 8080, ver
+    // artifacts/api-server/.replit-artifact/artifact.toml). Sem este proxy
+    // o /api cairia no Vite e o ranking não funcionaria em dev. Em
+    // produção o Replit roteia /api para o api-server na mesma origem.
+    proxy: {
+      '/api': 'http://localhost:8080',
+    },
     fs: {
       strict: true,
     },

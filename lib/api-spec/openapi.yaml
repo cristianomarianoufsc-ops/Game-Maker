@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: race-runs
+    description: Async race leaderboard operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,73 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /race-runs:
+    post:
+      operationId: createRaceRun
+      tags: [race-runs]
+      summary: Submit a race time to the leaderboard
+      description: >
+        Records the total time of a won race series for the async
+        leaderboard. Times are only comparable within the same race
+        configuration (rounds, drone, checkpoints), which is stored
+        with the run and used to filter the leaderboard.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRaceRunRequest"
+      responses:
+        "201":
+          description: Race run recorded, with its leaderboard rank
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RaceRun"
+        "400":
+          description: Invalid request body
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [race-runs]
+      summary: Get the fastest race times
+      description: >
+        Fastest times first, ties broken by earliest submission.
+        Only runs with the given race configuration are returned.
+      parameters:
+        - name: rounds
+          in: query
+          description: Best-of how many rounds (1, 2 or 3)
+          schema:
+            type: number
+            enum: [1, 2, 3]
+            default: 1
+        - name: droneEnabled
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: checkpointsEnabled
+          in: query
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          schema:
+            type: number
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Leaderboard entries, fastest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardResponse"
+        "400":
+          description: Invalid query parameters
 components:
   schemas:
     HealthStatus:
@@ -33,4 +102,90 @@ components:
           type: string
       required:
         - status
+    CreateRaceRunRequest:
+      type: object
+      properties:
+        nickname:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: Player nickname, trimmed by the server
+        timeMs:
+          type: number
+          minimum: 1000
+          maximum: 600000
+          description: Total time of the won race series, in milliseconds
+        rounds:
+          type: number
+          enum: [1, 2, 3]
+        droneEnabled:
+          type: boolean
+        checkpointsEnabled:
+          type: boolean
+      required:
+        - nickname
+        - timeMs
+        - rounds
+        - droneEnabled
+        - checkpointsEnabled
+    RaceRun:
+      type: object
+      properties:
+        id:
+          type: number
+        nickname:
+          type: string
+        timeMs:
+          type: number
+        rounds:
+          type: number
+        droneEnabled:
+          type: boolean
+        checkpointsEnabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        rank:
+          type: number
+          description: Leaderboard position within the same race configuration
+      required:
+        - id
+        - nickname
+        - timeMs
+        - rounds
+        - droneEnabled
+        - checkpointsEnabled
+        - createdAt
+        - rank
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: number
+        nickname:
+          type: string
+        timeMs:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - rank
+        - nickname
+        - timeMs
+        - createdAt
+    LeaderboardResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+        total:
+          type: number
+          description: Total runs for this race configuration
+      required:
+        - entries
+        - total
 

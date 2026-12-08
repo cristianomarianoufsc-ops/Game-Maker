@@ -1,4 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
+import { getGetLeaderboardQueryKey, useCreateRaceRun, useGetLeaderboard } from '@workspace/api-client-react';
+import type { GetLeaderboardParams } from '@workspace/api-client-react';
 import { createGhostPlayer, stepGhostPlayer, isGhostDead, loadGhostRecording, isGhostReplayActive } from './ghostPlayer';
 import type { GameState, Keys, Player, Drone, Platform, Bystander } from './types';
 import spriteUrl from '/horacio_transparent.png';
@@ -1125,6 +1127,106 @@ export default function Game() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyMsg, setHistoryMsg] = useState<string | null>(null);
   const [clickCoords, setClickCoords] = useState<{ clientX: number; clientY: number; wx: number; wy: number } | null>(null);
+
+  // ── Ranking online (assíncrono) ──────────────────────────────────────────
+  // O tempo da corrida vive em gsRef, não em estado React: quando a série
+  // é vencida, o loop do jogo captura o tempo final e abre o painel de
+  // envio. O painel é um overlay DOM, como a galeria de sprites.
+  type RankingRaceConfig = { rounds: 1 | 2 | 3; droneEnabled: boolean; checkpointsEnabled: boolean };
+  type RankingPanelState =
+    | { mode: 'submit'; timeMs: number; config: RankingRaceConfig }
+    | { mode: 'board'; config: RankingRaceConfig };
+  const [rankingPanel, setRankingPanel] = useState<RankingPanelState | null>(null);
+  // Tempo vencido ainda não enviado — sobrevive ao fechamento do painel.
+  const [rankingPending, setRankingPending] = useState<{ timeMs: number; config: RankingRaceConfig } | null>(null);
+  const [rankingNickname, setRankingNickname] = useState<string>(() => {
+    try { return localStorage.getItem('pursuit_player_name') ?? ''; } catch { return ''; }
+  });
+  const [rankingSubmitStatus, setRankingSubmitStatus] = useState<'idle' | 'sending' | 'error'>('idle');
+  const [rankingSubmitError, setRankingSubmitError] = useState<string | null>(null);
+  const [rankingSubmittedRank, setRankingSubmittedRank] = useState<number | null>(null);
+  const rankingShownForSeriesRef = useRef(false);
+  const rankingPanelOpenRef = useRef(false);
+
+  // A consulta só dispara com o painel aberto (enabled) — sem o servidor
+  // no ar, o jogo não faz nenhuma requisição sozinho.
+  const rankingBoardParams: GetLeaderboardParams | undefined = rankingPanel
+    ? {
+        rounds: rankingPanel.config.rounds,
+        droneEnabled: rankingPanel.config.droneEnabled,
+        checkpointsEnabled: rankingPanel.config.checkpointsEnabled,
+        limit: 10,
+      }
+    : undefined;
+  const leaderboardQuery = useGetLeaderboard(rankingBoardParams, {
+    query: {
+      enabled: rankingPanel !== null,
+      queryKey: getGetLeaderboardQueryKey(rankingBoardParams),
+    },
+  });
+  const createRaceRunMutation = useCreateRaceRun();
+
+  const formatRaceTime = (ms: number): string => {
+    const totalSeconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const hundredths = Math.floor((ms % 1000) / 10);
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}.${String(hundredths).padStart(2, '0')}`;
+  };
+
+  const describeRaceConfig = (config: RankingRaceConfig): string =>
+    `Melhor de ${config.rounds} • Drone: ${config.droneEnabled ? 'sim' : 'não'} • Checkpoints: ${config.checkpointsEnabled ? 'sim' : 'não'}`;
+
+  const openRankingBoard = (config: RankingRaceConfig) => {
+    rankingPanelOpenRef.current = true;
+    setRankingSubmitStatus('idle');
+    setRankingSubmitError(null);
+    setRankingPanel({ mode: 'board', config });
+  };
+
+  const openRankingBoardForCurrentSettings = () => {
+    openRankingBoard({
+      rounds: raceRoundTargetRef.current,
+      droneEnabled: raceDroneEnabledRef.current,
+      checkpointsEnabled: raceCheckpointsEnabledRef.current,
+    });
+  };
+
+  const closeRankingPanel = () => {
+    rankingPanelOpenRef.current = false;
+    setRankingPanel(null);
+  };
+
+  const submitRankingTime = async () => {
+    if (rankingPanel?.mode !== 'submit') return;
+    const nickname = rankingNickname.trim();
+    if (!nickname) {
+      setRankingSubmitError('Digite um apelido para entrar no ranking.');
+      return;
+    }
+    setRankingSubmitStatus('sending');
+    setRankingSubmitError(null);
+    try {
+      const run = await createRaceRunMutation.mutateAsync({
+        data: {
+          nickname,
+          timeMs: rankingPanel.timeMs,
+          rounds: rankingPanel.config.rounds,
+          droneEnabled: rankingPanel.config.droneEnabled,
+          checkpointsEnabled: rankingPanel.config.checkpointsEnabled,
+        },
+      });
+      try { localStorage.setItem('pursuit_player_name', nickname); } catch { /* ignore */ }
+      setRankingSubmittedRank(run.rank);
+      setRankingPending(null);
+      setRankingSubmitStatus('idle');
+      setRankingPanel({ mode: 'board', config: rankingPanel.config });
+      void leaderboardQuery.refetch();
+    } catch {
+      setRankingSubmitStatus('error');
+      setRankingSubmitError('Não foi possível enviar. Verifique a conexão e tente novamente.');
+    }
+  };
   const clickCoordsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playCamFreeYRef = useRef(0); // offset manual da câmera Y em modo de jogo (scroll)
 
@@ -1517,6 +1619,12 @@ export default function Game() {
     raceCheckpointXRef.current = 0;
     raceReplayArmedRef.current = false;
     raceTictacSnapDoneRef.current = false;
+    // Nova série: o painel do ranking (se aberto) fecha e o tempo
+    // vencido anterior deixa de valer.
+    rankingShownForSeriesRef.current = false;
+    rankingPanelOpenRef.current = false;
+    setRankingPanel(null);
+    setRankingPending(null);
     const isRace = gameMode === 'race';
     gsRef.current = {
       ...makeInitialState(gameMode),
@@ -1537,6 +1645,10 @@ export default function Game() {
     editorDroneEnabledRef.current = false;
     stopDogAmbient();
     clearKeys();
+    rankingShownForSeriesRef.current = false;
+    rankingPanelOpenRef.current = false;
+    setRankingPanel(null);
+    setRankingPending(null);
     gsRef.current = { ...makeInitialState('story'), gamePhase: 'menu' };
   }, [makeInitialState, clearKeys]);
 
@@ -2218,8 +2330,14 @@ export default function Game() {
       }
     };
 
-    const kd = (e: KeyboardEvent) => { initAudio(); onKey(e, true); };
-    const ku = (e: KeyboardEvent) => onKey(e, false);
+    // Não deixa as teclas do jogo agirem enquanto o jogador digita num
+    // campo (ex.: o apelido do ranking): o espaço reiniciaria a corrida.
+    const isTypingInField = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      return !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    };
+    const kd = (e: KeyboardEvent) => { if (isTypingInField(e)) return; initAudio(); onKey(e, true); };
+    const ku = (e: KeyboardEvent) => { if (isTypingInField(e)) return; onKey(e, false); };
     window.addEventListener('keydown', kd);
     window.addEventListener('keyup', ku);
 
@@ -5566,6 +5684,31 @@ export default function Game() {
         }
       } else if (gs.gamePhase === 'victory') {
         gs.victoryTimer = Math.max(0, gs.victoryTimer - dt);
+        // ── Ranking online: série de corrida vencida → oferece o envio ──
+        // Só na vitória da série (não entre rounds, nem na derrota): o
+        // tempo final é gs.time, que para de contar ao sair de 'playing'
+        // e é preservado entre rounds e respawns.
+        if (
+          gs.gameMode === 'race' &&
+          gs.victoryTimer <= 0 &&
+          raceRoundWinnerRef.current === 'player' &&
+          gs.racePlayerWins >= gs.raceRoundTarget &&
+          !rankingShownForSeriesRef.current
+        ) {
+          rankingShownForSeriesRef.current = true;
+          const config: RankingRaceConfig = {
+            rounds: gs.raceRoundTarget,
+            droneEnabled: gs.raceDroneEnabled,
+            checkpointsEnabled: gs.raceCheckpointsEnabled,
+          };
+          const timeMs = Math.round(gs.time);
+          rankingPanelOpenRef.current = true;
+          setRankingPending({ timeMs, config });
+          setRankingSubmittedRank(null);
+          setRankingSubmitStatus('idle');
+          setRankingSubmitError(null);
+          setRankingPanel({ mode: 'submit', timeMs, config });
+        }
         // Horácio auto-corre apenas na vitória dele (ou na fuga da História).
         // Quando o rival vence, manter o jogador parado evita que a transição
         // pareça uma vitória do jogador e não altera seu estado físico.
@@ -5583,6 +5726,11 @@ export default function Game() {
           // Câmera segue suavemente até o player sumir
           const targetCamX = gs.player.x - CANVAS_W * CAMERA_LEAD_X;
           gs.camera.x += (targetCamX - gs.camera.x) * 0.045;
+        }
+        // Com o painel do ranking aberto, espaço não reinicia a corrida.
+        if (rankingPanelOpenRef.current) {
+          spaceJustPressed.current = false;
+          editorSpawnJustPressed.current = false;
         }
         // Entre rounds, somente o vencedor volta ao início do circuito.
         // O perdedor permanece no ponto onde estava, como se o vencedor tivesse
@@ -6947,6 +7095,207 @@ export default function Game() {
                 })
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Ranking online (assíncrono) ── */}
+      <button
+        onClick={openRankingBoardForCurrentSettings}
+        title="Ver o ranking online"
+        style={{
+          position: 'absolute',
+          top: 12,
+          right: 12,
+          background: 'rgba(18,13,8,0.85)',
+          border: '2px solid rgba(200,160,75,0.65)',
+          borderRadius: 6,
+          color: '#e8c87a',
+          fontFamily: 'monospace',
+          fontSize: 12,
+          fontWeight: 'bold',
+          letterSpacing: 1,
+          padding: '8px 12px',
+          cursor: 'pointer',
+          zIndex: 150,
+        }}
+      >🏆 RANKING</button>
+
+      {rankingPanel && (
+        <div
+          onClick={closeRankingPanel}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 300,
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: '#171008',
+              border: '2px solid rgba(200,160,75,0.7)',
+              borderRadius: 8,
+              padding: '18px 20px',
+              width: Math.min(cssW - 40, 440),
+              maxHeight: Math.min(cssH - 40, 460),
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              fontFamily: 'monospace',
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ color: '#e8c87a', fontWeight: 'bold', fontSize: 15, letterSpacing: 1 }}>
+                {rankingPanel.mode === 'submit' ? '🏆 VOCÊ VENCEU!' : '🏆 RANKING ONLINE'}
+              </span>
+              <button
+                onClick={closeRankingPanel}
+                style={{ background: 'none', border: 'none', color: 'rgba(232,200,122,0.7)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
+              >✕</button>
+            </div>
+
+            {rankingPanel.mode === 'submit' ? (
+              <>
+                <div style={{ textAlign: 'center' }}>
+                  <div style={{ color: '#c8b090', fontSize: 12 }}>Seu tempo</div>
+                  <div style={{ color: '#fff', fontSize: 34, fontWeight: 'bold', letterSpacing: 1 }}>
+                    {formatRaceTime(rankingPanel.timeMs)}
+                  </div>
+                  <div style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11 }}>
+                    {describeRaceConfig(rankingPanel.config)}
+                  </div>
+                </div>
+                <input
+                  autoFocus
+                  value={rankingNickname}
+                  maxLength={20}
+                  placeholder="Seu apelido"
+                  onChange={e => setRankingNickname(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') void submitRankingTime(); }}
+                  style={{
+                    background: 'rgba(255,255,255,0.07)',
+                    border: '1px solid rgba(200,160,75,0.5)',
+                    borderRadius: 6,
+                    color: '#fff',
+                    fontFamily: 'monospace',
+                    fontSize: 15,
+                    padding: '10px 12px',
+                    outline: 'none',
+                  }}
+                />
+                {rankingSubmitError && (
+                  <div style={{ color: '#ff9a8a', fontSize: 12 }}>{rankingSubmitError}</div>
+                )}
+                <button
+                  onClick={() => void submitRankingTime()}
+                  disabled={rankingSubmitStatus === 'sending' || rankingNickname.trim().length === 0}
+                  style={{
+                    background: rankingSubmitStatus === 'sending' || rankingNickname.trim().length === 0 ? 'rgba(200,160,75,0.3)' : '#c89b4b',
+                    border: 'none',
+                    borderRadius: 6,
+                    color: '#171008',
+                    fontFamily: 'monospace',
+                    fontSize: 14,
+                    fontWeight: 'bold',
+                    letterSpacing: 1,
+                    padding: '11px 0',
+                    cursor: rankingSubmitStatus === 'sending' || rankingNickname.trim().length === 0 ? 'default' : 'pointer',
+                  }}
+                >{rankingSubmitStatus === 'sending' ? 'ENVIANDO…' : 'ENVIAR PARA O RANKING'}</button>
+                <button
+                  onClick={() => setRankingPanel({ mode: 'board', config: rankingPanel.config })}
+                  style={{ background: 'none', border: 'none', color: 'rgba(232,200,122,0.8)', fontFamily: 'monospace', fontSize: 12, cursor: 'pointer' }}
+                >Ver ranking sem enviar →</button>
+                <div style={{ color: 'rgba(200,176,144,0.55)', fontSize: 11, textAlign: 'center' }}>
+                  Sem login — só o apelido aparece no ranking.
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ color: 'rgba(200,176,144,0.8)', fontSize: 11 }}>
+                  {describeRaceConfig(rankingPanel.config)}
+                </div>
+                {rankingPending &&
+                  rankingPending.config.rounds === rankingPanel.config.rounds &&
+                  rankingPending.config.droneEnabled === rankingPanel.config.droneEnabled &&
+                  rankingPending.config.checkpointsEnabled === rankingPanel.config.checkpointsEnabled && (
+                  <button
+                    onClick={() => setRankingPanel({ mode: 'submit', timeMs: rankingPending.timeMs, config: rankingPending.config })}
+                    style={{
+                      background: 'rgba(200,155,75,0.2)',
+                      border: '1px solid rgba(200,160,75,0.6)',
+                      borderRadius: 6,
+                      color: '#e8c87a',
+                      fontFamily: 'monospace',
+                      fontSize: 12,
+                      fontWeight: 'bold',
+                      padding: '9px 0',
+                      cursor: 'pointer',
+                    }}
+                  >Enviar meu tempo de {formatRaceTime(rankingPending.timeMs)}</button>
+                )}
+                {leaderboardQuery.isPending ? (
+                  <div style={{ color: 'rgba(200,176,144,0.7)', fontSize: 12, textAlign: 'center', padding: '20px 0' }}>
+                    Carregando ranking…
+                  </div>
+                ) : leaderboardQuery.isError ? (
+                  <div style={{ textAlign: 'center', padding: '12px 0' }}>
+                    <div style={{ color: '#ff9a8a', fontSize: 12, marginBottom: 10 }}>
+                      Não foi possível carregar o ranking.
+                    </div>
+                    <button
+                      onClick={() => void leaderboardQuery.refetch()}
+                      style={{ background: '#c89b4b', border: 'none', borderRadius: 6, color: '#171008', fontFamily: 'monospace', fontSize: 12, fontWeight: 'bold', padding: '8px 16px', cursor: 'pointer' }}
+                    >TENTAR NOVAMENTE</button>
+                  </div>
+                ) : (leaderboardQuery.data?.entries.length ?? 0) === 0 ? (
+                  <div style={{ color: 'rgba(200,176,144,0.7)', fontSize: 12, textAlign: 'center', padding: '20px 0' }}>
+                    Nenhum tempo registrado ainda.
+                    <br />Seja o primeiro!
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {leaderboardQuery.data!.entries.map(entry => (
+                      <div
+                        key={`${entry.rank}-${entry.nickname}-${entry.createdAt}`}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 10,
+                          background: rankingSubmittedRank === entry.rank ? 'rgba(200,155,75,0.28)' : 'rgba(255,255,255,0.04)',
+                          border: rankingSubmittedRank === entry.rank ? '1px solid rgba(200,160,75,0.8)' : '1px solid transparent',
+                          borderRadius: 6,
+                          padding: '7px 10px',
+                          fontSize: 13,
+                        }}
+                      >
+                        <span style={{ color: entry.rank <= 3 ? '#e8c87a' : 'rgba(200,176,144,0.8)', fontWeight: 'bold', width: 28 }}>
+                          {entry.rank}º
+                        </span>
+                        <span style={{ color: '#fff', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {entry.nickname}
+                        </span>
+                        <span style={{ color: '#e8c87a', fontWeight: 'bold' }}>
+                          {formatRaceTime(entry.timeMs)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {leaderboardQuery.data && leaderboardQuery.data.total > 0 && (
+                  <div style={{ color: 'rgba(200,176,144,0.55)', fontSize: 11, textAlign: 'center' }}>
+                    {leaderboardQuery.data.total} {leaderboardQuery.data.total === 1 ? 'tempo registrado' : 'tempos registrados'}
+                    {rankingSubmittedRank ? ` • Você ficou em ${rankingSubmittedRank}º!` : ''}
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
