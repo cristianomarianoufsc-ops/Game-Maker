@@ -6,13 +6,11 @@ import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
-const rawPort = process.env.PORT;
-
-if (!rawPort) {
-  throw new Error(
-    'PORT environment variable is required but was not provided.',
-  );
-}
+// PORT/BASE_PATH have safe defaults so the build also works where they
+// are not set (e.g. the Vercel build, which sets them via vercel.json
+// build.env as well). On Replit both are always set, so behaviour there
+// is unchanged. An invalid PORT is still an error.
+const rawPort = process.env.PORT ?? "3000";
 
 const port = Number(rawPort);
 
@@ -20,13 +18,7 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
-
-if (!basePath) {
-  throw new Error(
-    'BASE_PATH environment variable is required but was not provided.',
-  );
-}
+const basePath = process.env.BASE_PATH ?? "/";
 
 const levelPatchPath = path.resolve(import.meta.dirname, 'public', 'level-patch.json');
 const levelPatchHistoryDir = path.resolve(import.meta.dirname, 'public', '.level-patch-history');
