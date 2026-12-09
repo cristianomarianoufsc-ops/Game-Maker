@@ -15,6 +15,10 @@ import apiApp from "../server-bundle/app.mjs";
  * arrives unchanged. The middleware below also tolerates a stripped
  * prefix (arriving as `/race-runs`), re-adding `/api` before the app.
  *
+ * Requires DATABASE_URL (Postgres) at runtime: the bundled API app
+ * throws on import without it, so the function (and the ranking) only
+ * work once the database is connected.
+ *
  * The API app itself is NOT imported from the TypeScript source: it is
  * pre-bundled into server-bundle/app.mjs by scripts/bundle-api-app.mjs
  * (run by the buildCommand). Vercel's function typecheck uses node16
