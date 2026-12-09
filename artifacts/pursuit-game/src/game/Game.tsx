@@ -4589,6 +4589,13 @@ export default function Game() {
             } else {
               rsState.storyCheckpointX       = 0; // zona inicial → morre → início
             }
+            // CPs do editor: nascer depois de um CP usa ele como respawn,
+            // não o CP fixo anterior (mesma regra do jogo real acima).
+            for (const cp of editorCustomCheckpointsRef.current) {
+              if (spawnX > cp.x && cp.x > rsState.storyCheckpointX) {
+                rsState.storyCheckpointX = cp.x;
+              }
+            }
           }
           // Drone aparece atrás do Horácio
           rsState.drone.x = spawnX - 320;
@@ -5405,6 +5412,28 @@ export default function Game() {
                 i % 3 === 0 ? '#60cc60' : i % 3 === 1 ? '#3ea850' : '#a0e870',
               );
             }
+          }
+        }
+
+        // ── Checkpoints do editor: qualquer CP da lista vira ponto de respawn ──
+        // Antes só os dois gatilhos fixos (21720 e 30598) mudavam o
+        // storyCheckpointX; os CPs criados/movidos no editor ficavam só nos
+        // botões do editor e não tinham efeito no jogo — morrer depois de um
+        // CP novo voltava no CP fixo anterior. Agora, ao cruzar um CP do
+        // editor, ele vira o ponto de respawn (sem bônus de vida, que continua
+        // só nos dois gatilhos fixos). Vale no modo história e na corrida.
+        if (
+          (gs.gameMode === 'story' || gs.gameMode === 'race') &&
+          gs.player.state !== 'dead'
+        ) {
+          const editorCps = editorCustomCheckpointsRef.current;
+          let bestCpX = gs.storyCheckpointX;
+          for (const cp of editorCps) {
+            if (gs.player.x > cp.x && cp.x > bestCpX) bestCpX = cp.x;
+          }
+          if (bestCpX > gs.storyCheckpointX) {
+            gs.storyCheckpointX = bestCpX;
+            playCheckpoint();
           }
         }
 
