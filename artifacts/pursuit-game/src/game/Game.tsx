@@ -969,10 +969,14 @@ export default function Game() {
         clean[k] = val;
       }
     }
-    fetch('/__editor/save-level-patch', {
+    const password = getEditorPassword(false);
+    if (!password) return; // sem senha salva não há como salvar no servidor
+    fetch(EDITOR_SAVE_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ poseOverrides: clean }),
+      body: JSON.stringify({ poseOverrides: clean, password }),
+    }).then(r => {
+      if (r.status === 401) clearEditorPassword();
     }).catch(() => { /* silencia erros de rede */ });
   };
   const poseDisplayOverridesRef = useRef<Record<PlayerPoseKey, AttachedSpriteDisplay>>(
@@ -1675,7 +1679,32 @@ export default function Game() {
       .join('\n');
   }, [platSignature]);
 
-  // Persiste o estado atual em /__editor/save-level-patch. Idempotente.
+  // ── Salvamento da fase no servidor (modo próprio Vercel) ───────────────
+  // No Replit o salvar ia para o Vite dev (/__editor/save-level-patch),
+  // que gravava o arquivo no disco. Na Vercel o jogo é estático e esse
+  // endereço não existe (405). Agora o salvar vai para a API do jogo
+  // (/api/editor/level-patch), que grava o level-patch.json no repositório
+  // que a Vercel publica — a Vercel faz o deploy e a mudança vai ao ar.
+  // A senha do editor é pedida uma vez e guardada no navegador; sem ela
+  // o auto-save silencioso não tenta salvar (o SALVAR manual pergunta).
+  const EDITOR_SAVE_URL = '/api/editor/level-patch';
+  const EDITOR_PASSWORD_STORAGE_KEY = 'pursuit_editor_password';
+  const getEditorPassword = (allowPrompt: boolean): string | null => {
+    try {
+      const saved = localStorage.getItem(EDITOR_PASSWORD_STORAGE_KEY);
+      if (saved) return saved;
+    } catch { /* sem localStorage */ }
+    if (!allowPrompt) return null;
+    const typed = window.prompt('Senha do editor para salvar a fase:');
+    if (!typed) return null;
+    try { localStorage.setItem(EDITOR_PASSWORD_STORAGE_KEY, typed); } catch { /* ignore */ }
+    return typed;
+  };
+  const clearEditorPassword = () => {
+    try { localStorage.removeItem(EDITOR_PASSWORD_STORAGE_KEY); } catch { /* ignore */ }
+  };
+
+  // Persiste o estado atual em /api/editor/level-patch. Idempotente.
   // Retorna true em sucesso. Atualiza baseline e signature em caso positivo.
   const persistLevelPatch = useCallback(async (silent = false): Promise<boolean> => {
     if (!levelPatchLoadedRef.current) {
@@ -1686,6 +1715,16 @@ export default function Game() {
     if (editorSaveStatusRef.current === 'saving') return false;
     editorSaveStatusRef.current = 'saving';
     if (!silent) editorSaveStatusMessageRef.current = 'salvando...';
+
+    const password = getEditorPassword(!silent);
+    if (!password) {
+      editorSaveStatusRef.current = 'error';
+      editorSaveStatusMessageRef.current = silent
+        ? ''
+        : 'senha do editor necessária para salvar';
+      editorSaveStatusUntilRef.current = Date.now() + 6000;
+      return false;
+    }
 
     const originalKeys = new Set(originalLevelPlatformsRef.current.map(platBaseKey));
     const currentPlatforms = platformsRef.current;
@@ -1720,11 +1759,12 @@ export default function Game() {
       add: patchAdd,
       del: patchDel,
       checkpoints: editorCustomCheckpointsRef.current,
+      password,
     };
     const sigSnapshot = platformsSignature(currentPlatforms);
 
     try {
-      const r = await fetch('/__editor/save-level-patch', {
+      const r = await fetch(EDITOR_SAVE_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(levelPatch),
@@ -1737,6 +1777,17 @@ export default function Game() {
         editorSavedSignatureRef.current = sigSnapshot;
         editorDirtyRef.current = false;
         return true;
+      } else if (r.status === 401) {
+        clearEditorPassword();
+        editorSaveStatusRef.current = 'error';
+        editorSaveStatusMessageRef.current = 'senha do editor incorreta';
+        editorSaveStatusUntilRef.current = Date.now() + 6000;
+        return false;
+      } else if (r.status === 503) {
+        editorSaveStatusRef.current = 'error';
+        editorSaveStatusMessageRef.current = 'salvamento no servidor não configurado';
+        editorSaveStatusUntilRef.current = Date.now() + 6000;
+        return false;
       } else {
         editorSaveStatusRef.current = 'error';
         editorSaveStatusMessageRef.current = `erro ${r.status} ao salvar`;
