@@ -1,4 +1,4 @@
-import express, { type NextFunction, type Request, type Response } from "express";
+import express from "express";
 import apiApp from "../artifacts/api-server/src/app";
 
 /**
@@ -14,15 +14,21 @@ import apiApp from "../artifacts/api-server/src/app";
  * The function receives the original request path, so `/api/race-runs`
  * arrives unchanged. The middleware below also tolerates a stripped
  * prefix (arriving as `/race-runs`), re-adding `/api` before the app.
+ *
+ * The middleware params use minimal structural types on purpose: Vercel's
+ * function typecheck resolves Express's own Request/NextFunction types
+ * inconsistently (it reported `url` as missing on Request), so this file
+ * must not depend on them.
  */
 const app = express();
 
-app.use((req: Request, _res: Response, next: NextFunction) => {
-  if (req.url === "/api" || req.url.startsWith("/api/")) {
+app.use((req: { url?: string }, _res: unknown, next: () => void) => {
+  const url = req.url ?? "/";
+  if (url === "/api" || url.startsWith("/api/")) {
     next();
     return;
   }
-  req.url = `/api${req.url.startsWith("/") ? req.url : `/${req.url}`}`;
+  req.url = `/api${url.startsWith("/") ? url : `/${url}`}`;
   next();
 });
 app.use(apiApp);
