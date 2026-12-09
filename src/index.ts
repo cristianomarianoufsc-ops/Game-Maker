@@ -1,22 +1,38 @@
 import express from "express";
+import path from "node:path";
 import apiApp from "../artifacts/api-server/src/app";
 
 /**
- * Vercel entrypoint for the Game-Maker API.
+ * Vercel entrypoint for the Game-Maker (Express framework).
  *
- * Vercel turns an Express app into a single serverless Function when a file
- * that imports `express` lives at `src/index.ts` (or `app`/`server`) and
- * exports the app as its default export — see
- * https://vercel.com/docs/frameworks/backend/express (the official example
- * keeps the whole app in `src/index.ts`; here the app already exists in
- * artifacts/api-server/src/app.ts, so this file only mounts it).
+ * Vercel detects the `express` framework and turns this file into a single
+ * serverless Function. It searches for the entrypoint inside the build
+ * output directory, so this project sets NO `outputDirectory` in
+ * vercel.json (otherwise Vercel only looks inside the static dist folder
+ * and fails with "No entrypoint found in output directory").
  *
- * The existing routes (/api/healthz, /api/race-runs, /api/leaderboard) are
- * unchanged, and the game itself is served as static files from the Vite
- * build output (vercel.json `outputDirectory`). The `express` import is
- * used to create the outer app that mounts the existing one.
+ * The Function serves everything on the same origin:
+ * - the existing API (`/api/healthz`, `/api/race-runs`, `/api/leaderboard`)
+ *   via the app in artifacts/api-server/src/app.ts;
+ * - the Vite-built game as static files from
+ *   artifacts/pursuit-game/dist/public (built by the buildCommand), with
+ *   an index.html fallback for non-API paths.
  */
 const app = express();
+
 app.use(apiApp);
+
+const publicDir = path.join(
+  process.cwd(),
+  "artifacts/pursuit-game/dist/public",
+);
+app.use(express.static(publicDir));
+app.use((req, res) => {
+  if (req.path.startsWith("/api")) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  res.sendFile(path.join(publicDir, "index.html"));
+});
 
 export default app;
