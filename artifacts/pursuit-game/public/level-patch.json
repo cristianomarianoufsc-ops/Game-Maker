@@ -468,6 +468,15 @@
       "y": -310,
       "w": 40,
       "h": 40
+    },
+    {
+      "type": "sprite",
+      "x": 26277,
+      "y": 230,
+      "w": 180,
+      "h": 180,
+      "customSpriteName": "carro_abandonado_pixelart_1776652992846.png",
+      "customSpriteDataUrl": "/carro_abandonado_pixelart_1776652992846.png"
     }
   ],
   "del": [
