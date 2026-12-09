@@ -1,5 +1,5 @@
 import express from "express";
-import apiApp from "../artifacts/api-server/src/app";
+import apiApp from "../server-bundle/app.mjs";
 
 /**
  * Vercel Serverless Function for the Game-Maker API.
@@ -15,10 +15,11 @@ import apiApp from "../artifacts/api-server/src/app";
  * arrives unchanged. The middleware below also tolerates a stripped
  * prefix (arriving as `/race-runs`), re-adding `/api` before the app.
  *
- * The middleware params use minimal structural types on purpose: Vercel's
- * function typecheck resolves Express's own Request/NextFunction types
- * inconsistently (it reported `url` as missing on Request), so this file
- * must not depend on them.
+ * The API app itself is NOT imported from the TypeScript source: it is
+ * pre-bundled into server-bundle/app.mjs by scripts/bundle-api-app.mjs
+ * (run by the buildCommand). Vercel's function typecheck uses node16
+ * resolution and fails on the api-server sources, so the function file
+ * must only import the plain .mjs bundle.
  */
 const app = express();
 
