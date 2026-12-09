@@ -7194,9 +7194,9 @@ export default function Game() {
                 )}
                 <button
                   onClick={() => void submitRankingTime()}
-                  disabled={rankingSubmitStatus === 'sending' || rankingNickname.trim().length === 0}
+                  disabled={rankingSubmitStatus === 'sending'}
                   style={{
-                    background: rankingSubmitStatus === 'sending' || rankingNickname.trim().length === 0 ? 'rgba(200,160,75,0.3)' : '#c89b4b',
+                    background: rankingSubmitStatus === 'sending' ? 'rgba(200,160,75,0.3)' : '#c89b4b',
                     border: 'none',
                     borderRadius: 6,
                     color: '#171008',
@@ -7205,7 +7205,7 @@ export default function Game() {
                     fontWeight: 'bold',
                     letterSpacing: 1,
                     padding: '11px 0',
-                    cursor: rankingSubmitStatus === 'sending' || rankingNickname.trim().length === 0 ? 'default' : 'pointer',
+                    cursor: rankingSubmitStatus === 'sending' ? 'default' : 'pointer',
                   }}
                 >{rankingSubmitStatus === 'sending' ? 'ENVIANDO…' : 'ENVIAR PARA O RANKING'}</button>
                 <button
