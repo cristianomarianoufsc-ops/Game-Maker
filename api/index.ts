@@ -1,4 +1,4 @@
-import express from "express";
+import express, { type NextFunction, type Request, type Response } from "express";
 import apiApp from "../artifacts/api-server/src/app";
 
 /**
@@ -17,7 +17,7 @@ import apiApp from "../artifacts/api-server/src/app";
  */
 const app = express();
 
-app.use((req, _res, next) => {
+app.use((req: Request, _res: Response, next: NextFunction) => {
   if (req.url === "/api" || req.url.startsWith("/api/")) {
     next();
     return;
