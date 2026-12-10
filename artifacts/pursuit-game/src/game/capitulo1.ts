@@ -13,29 +13,21 @@ O banco congelou seus créditos.
 O aluguel foi executado por ordem do Estado.
 E sua ex — a única que ainda o chamava de "amor" — voltou pra casa da mãe com um pedido frio:
 — Desculpa… eu não aguento. Não posso ir pra rua contigo.
-A mãe dela, racista, sempre teve o mesmo olhar:
-“Ele não devia estar aqui.”
+A mãe dela nunca disse a palavra em voz alta. Mas Horácio ouvia nas entrelinhas toda vez que ela abria a porta: o olhar medindo ele da cabeça aos pés, e o mesmo comentário de sempre, dito como quem fala do tempo:
+— Ele não devia estar aqui.
 Agora Horácio também pensava isso — mas no plural.
 Bravuna era uma cidade dividida — e ele conhecia bem as linhas invisíveis.
 Sabia até onde o capuz podia ir.
 Sabia onde a polícia não entrava.
 Sabia onde o governo fingia não ver.
 E sabia que mesmo nessas zonas mortas, alguém sempre vigiava.
-Dois anos antes, o novo regime assumiu Solmira - Estado de Bravuna - com promessas de reconstrução.
-Mas reconstruiu limpando.
-Começou pelos moradores de rua — que sumiram sem deixar nem latinha no chão.
-Depois vieram os recém-desempregados, os doentes, os sem documentos.
-Se você não consegue provar que merece viver — o Estado decide por você.
-E em caso de resistência, não tem julgamento: tem eliminação.
-Horácio sabia disso de ouvir falar.
-Mas só entendeu quando caiu.
-Quando desceu do seu topo e foi pra base.
-Quando virou um entre os invisíveis.
+Dois anos antes, o novo regime assumiu Solmira - Estado de Bravuna - com promessas de reconstrução. Mas reconstruiu limpando. Horácio lembrava do largo onde os moradores de rua dormiam: numa manhã, as vans do Estado levaram todos, sem deixar nem latinha no chão. Depois vieram os recém-desempregados, os doentes, os sem documentos — gente que ele conhecia de nome.
+Ele sabia disso de ouvir falar. Mas só entendeu quando caiu. Quando desceu do seu topo e foi pra base. Quando virou um entre os invisíveis.
+Se você não consegue provar que merece viver, o Estado decide por você. E em caso de resistência, não tem julgamento: tem eliminação.
 Hoje em dia, andar mal vestido levanta suspeita.
 Gente com a mente limpa vê miséria como ameaça.
 Gente que aplaude o governo pode denunciar um maltrapilho só por não gostar do cheiro.
-E Horácio é negro.
-Sabe o quanto isso pesa.
+Na véspera, uma mulher atravessou a rua apertando a bolsa contra o peito quando viu ele virando a esquina — antes mesmo de ver a roupa suja, viu a cor dele. Horácio fingiu que não notou. Já tinha notado mil vezes.
 Nos primeiros dias, ele ainda tinha dinheiro físico.
 Agora, nem isso.
 Está ficando mais sujo.

@@ -3196,7 +3196,7 @@ export default function Game() {
         const rect = canvas.getBoundingClientRect();
         const mx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
         const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
-        const { storyBtnX, storyBtnY, storyBtnW, storyBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();
+        const { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();
         if (raceMenuOpenRef.current) {
           const raceItemY = CANVAS_H / 2 - 38 + raceFocusRef.current * 46;
           const clickedRaceItem = my >= raceItemY - 20 && my <= raceItemY + 12;
@@ -3228,6 +3228,10 @@ export default function Game() {
         }
         if (mx >= storyBtnX && mx <= storyBtnX + storyBtnW && my >= storyBtnY && my <= storyBtnY + storyBtnH) {
           resetGame('story');
+          return;
+        }
+        if (mx >= chapterBtnX && mx <= chapterBtnX + chapterBtnW && my >= chapterBtnY && my <= chapterBtnY + chapterBtnH) {
+          setChapterOpen(true);
           return;
         }
         if (mx >= raceBtnX && mx <= raceBtnX + raceBtnW && my >= raceBtnY && my <= raceBtnY + raceBtnH) {
@@ -4439,10 +4443,10 @@ export default function Game() {
             enterJustPressed.current = false;
           }
         } else if (pauseUpJustPressed.current) {
-          menuFocusRef.current = (menuFocusRef.current - 1 + 4) % 4;
+          menuFocusRef.current = (menuFocusRef.current - 1 + 5) % 5;
           pauseUpJustPressed.current = false;
         } else if (pauseDownJustPressed.current) {
-          menuFocusRef.current = (menuFocusRef.current + 1) % 4;
+          menuFocusRef.current = (menuFocusRef.current + 1) % 5;
           pauseDownJustPressed.current = false;
         } else if (trainingJustPressed.current) {
           trainingJustPressed.current = false;
@@ -4499,13 +4503,15 @@ export default function Game() {
             gs.gamePhase = 'editor';
           }
         } else if (spaceJustPressed.current || enterJustPressed.current) {
-          if (menuFocusRef.current === 3) {
+          if (menuFocusRef.current === 4) {
             showOptionsRef.current = true;
-          } else if (menuFocusRef.current === 2) {
+          } else if (menuFocusRef.current === 3) {
             trainingJustPressed.current = true;
-          } else if (menuFocusRef.current === 1) {
+          } else if (menuFocusRef.current === 2) {
             raceMenuOpenRef.current = true;
             raceFocusRef.current = 0;
+          } else if (menuFocusRef.current === 1) {
+            setChapterOpen(true);
           } else {
             resetGame('story');
           }
@@ -7261,34 +7267,13 @@ export default function Game() {
         }}
       >🏆 RANKING</button>
 
-      <button
-        onClick={() => setChapterOpen(true)}
-        title="Ler o Capítulo 1 do livro O Preço da Ordem"
-        style={{
-          position: 'absolute',
-          top: 12,
-          left: 12,
-          background: 'rgba(18,13,8,0.85)',
-          border: '2px solid rgba(200,160,75,0.65)',
-          borderRadius: 6,
-          color: '#e8c87a',
-          fontFamily: 'monospace',
-          fontSize: 12,
-          fontWeight: 'bold',
-          letterSpacing: 1,
-          padding: '8px 12px',
-          cursor: 'pointer',
-          zIndex: 150,
-        }}
-      >📖 CAPÍTULO 1</button>
-
       {chapterOpen && (
         <div
           onClick={() => setChapterOpen(false)}
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(0,0,0,0.7)',
+            background: 'rgba(0,0,0,0.85)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -7298,40 +7283,38 @@ export default function Game() {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#171008',
-              border: '2px solid rgba(200,160,75,0.7)',
-              borderRadius: 8,
-              padding: '18px 20px',
-              width: 'min(560px, calc(100% - 40px))',
-              maxHeight: 'min(80vh, 600px)',
+              background: '#fdfcf8',
+              borderRadius: 4,
+              boxShadow: '0 12px 48px rgba(0,0,0,0.7)',
+              width: 'min(680px, calc(100% - 40px))',
+              maxHeight: '88vh',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
-              fontFamily: 'monospace',
+              overflow: 'hidden',
+              fontFamily: "Georgia, 'Times New Roman', serif",
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ color: '#e8c87a', fontWeight: 'bold', fontSize: 15, letterSpacing: 1 }}>
-                📖 CAPÍTULO 1 — LINHAS INVISÍVEIS
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#2b2b2b', padding: '10px 16px', flexShrink: 0 }}>
+              <span style={{ color: '#f0ead8', fontSize: 13, letterSpacing: 0.5, fontFamily: 'monospace' }}>
+                O PREÇO DA ORDEM — CAPÍTULO 1
               </span>
               <button
                 onClick={() => setChapterOpen(false)}
-                style={{ background: 'none', border: 'none', color: 'rgba(232,200,122,0.7)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
+                style={{ background: 'none', border: 'none', color: '#f0ead8', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
               >✕</button>
             </div>
-            <div style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, textAlign: 'center' }}>
-              O Preço da Ordem — Livro 1 · “Sobrevivência” · De Cristiano Mariano
+            <div style={{ overflowY: 'auto', padding: '36px 48px 28px', color: '#1c1a17' }}>
+              <div style={{ textAlign: 'center', marginBottom: 28 }}>
+                <div style={{ fontSize: 12, letterSpacing: 3, color: '#6b6455', marginBottom: 10 }}>PARTE I — A QUEDA E O REFÚGIO</div>
+                <div style={{ fontSize: 24, fontWeight: 'bold', letterSpacing: 1 }}>CAPÍTULO 1</div>
+                <div style={{ fontSize: 17, fontStyle: 'italic', color: '#3a352c', marginTop: 4 }}>Linhas Invisíveis</div>
+                <div style={{ fontSize: 12, color: '#6b6455', marginTop: 12 }}>De Cristiano Mariano · Livro 1 — “Sobrevivência”</div>
+              </div>
+              {CAPITULO_1_TEXTO.split('\n\n').slice(1).map((para, i) => (
+                <p key={i} style={{ fontSize: 16, lineHeight: 1.9, textAlign: 'justify', margin: '0 0 1.1em', whiteSpace: 'pre-line' }}>{para}</p>
+              ))}
+              <div style={{ textAlign: 'center', fontSize: 12, color: '#8a8371', marginTop: 8 }}>— fim do capítulo 1 —</div>
             </div>
-            <div
-              style={{
-                overflowY: 'auto',
-                color: '#e8dcc8',
-                fontSize: 13,
-                lineHeight: 1.7,
-                whiteSpace: 'pre-line',
-                paddingRight: 4,
-              }}
-            >{CAPITULO_1_TEXTO}</div>
           </div>
         </div>
       )}

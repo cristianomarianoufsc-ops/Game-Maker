@@ -4955,18 +4955,22 @@ export function getMenuHitAreas() {
   const storyBtnH = 40;
   const storyBtnX = cx - storyBtnW / 2;
   const storyBtnY = cy - 48;
+  const chapterBtnW = 200;
+  const chapterBtnH = 34;
+  const chapterBtnX = cx - chapterBtnW / 2;
+  const chapterBtnY = cy - 4;
   const raceBtnW = 200;
   const raceBtnH = 34;
   const raceBtnX = cx - raceBtnW / 2;
-  const raceBtnY = cy - 4;
+  const raceBtnY = cy + 34;
   const trainBtnW = 170;
   const trainBtnH = 34;
   const trainBtnX = cx - trainBtnW / 2;
-  const trainBtnY = cy + 36;
+  const trainBtnY = cy + 72;
   const optBtnW = 140;
   const optBtnH = 28;
   const optBtnX = cx - optBtnW / 2;
-  const optBtnY = cy + 78;
+  const optBtnY = cy + 110;
   const gearCx = cx + 210 - 22;
   const gearCy = cy - 138 + 22;
   const gearR = 16;
@@ -4975,7 +4979,7 @@ export function getMenuHitAreas() {
   const muteBtnY = cy - 138 + 300 - 28;
   const muteBtnW = 76;
   const muteBtnH = 20;
-  return { storyBtnX, storyBtnY, storyBtnW, storyBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH };
+  return { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH };
 }
 
 export function drawMenuScreen(
@@ -5016,7 +5020,7 @@ export function drawMenuScreen(
   ctx.fillRect(panelX, panelY, panelW, 3);
 
   // Gear icon — top-right corner of panel (editor de fase)
-  const { gearCx, gearCy, gearR, storyBtnX, storyBtnY, storyBtnW, storyBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH } = getMenuHitAreas();
+  const { gearCx, gearCy, gearR, storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH } = getMenuHitAreas();
   ctx.fillStyle = 'rgba(55,50,85,0.85)';
   ctx.beginPath();
   ctx.arc(gearCx, gearCy, gearR, 0, Math.PI * 2);
@@ -5066,8 +5070,22 @@ export function drawMenuScreen(
   ctx.font = '9px monospace';
   ctx.fillText('ESPAÇO', cx, storyBtnY + (storyFocused ? 34 : 33));
 
-  // CORRIDA button (focus 1)
-  const raceFocused = menuFocus === 1;
+  // LER CAPÍTULO 1 button (focus 1) — segundo botão do menu
+  const chapterFocused = menuFocus === 1;
+  ctx.fillStyle = chapterFocused ? FOCUSED_BG : UNFOCUSED_BG;
+  ctx.fillRect(chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH);
+  ctx.strokeStyle = chapterFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
+  ctx.lineWidth = chapterFocused ? 2 : 1;
+  ctx.strokeRect(chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH);
+  ctx.fillStyle = chapterFocused ? FOCUSED_TEXT : UNFOCUSED_TEXT;
+  ctx.font = chapterFocused ? 'bold 14px monospace' : '11px monospace';
+  ctx.fillText('LER CAPÍTULO 1', cx, chapterBtnY + (chapterFocused ? 18 : 20));
+  ctx.fillStyle = chapterFocused ? FOCUSED_SUB : UNFOCUSED_SUB;
+  ctx.font = '9px monospace';
+  ctx.fillText('ESPAÇO', cx, chapterBtnY + (chapterFocused ? 29 : 28));
+
+  // CORRIDA button (focus 2)
+  const raceFocused = menuFocus === 2;
   ctx.fillStyle = raceFocused ? 'rgba(255,150,40,0.15)' : UNFOCUSED_BG;
   ctx.fillRect(raceBtnX, raceBtnY, raceBtnW, raceBtnH);
   ctx.strokeStyle = raceFocused ? 'rgba(255,170,55,1)' : UNFOCUSED_BORDER;
@@ -5080,8 +5098,8 @@ export function drawMenuScreen(
   ctx.font = '9px monospace';
   ctx.fillText('ESPAÇO', cx, raceBtnY + (raceFocused ? 29 : 28));
 
-  // SALA DE TREINO button (focus 2)
-  const trainFocused = menuFocus === 2;
+  // SALA DE TREINO button (focus 3)
+  const trainFocused = menuFocus === 3;
   ctx.fillStyle = trainFocused ? FOCUSED_BG : UNFOCUSED_BG;
   ctx.fillRect(trainBtnX, trainBtnY, trainBtnW, trainBtnH);
   ctx.strokeStyle = trainFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
@@ -5094,8 +5112,8 @@ export function drawMenuScreen(
   ctx.font = '9px monospace';
   ctx.fillText('T', cx, trainBtnY + (trainFocused ? 30 : 29));
 
-  // OPÇÕES button (focus 3)
-  const optFocused = menuFocus === 3;
+  // OPÇÕES button (focus 4)
+  const optFocused = menuFocus === 4;
   ctx.fillStyle = optFocused ? FOCUSED_BG : UNFOCUSED_BG;
   ctx.fillRect(optBtnX, optBtnY, optBtnW, optBtnH);
   ctx.strokeStyle = optFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
