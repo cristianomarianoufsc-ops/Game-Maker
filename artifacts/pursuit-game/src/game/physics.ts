@@ -1743,23 +1743,16 @@ export function updateDrone(
 
   const speed = DRONE_BASE_SPEED;
 
-  if (playerNearFireEscape) {
-    // Modo "subida turbo": move o drone diretamente em direção ao alvo,
-    // ignorando física/inércia, pra garantir que ele alcança o topo do prédio.
-    // Passo grande pra alternar entre os polos rapidamente.
-    const MAX_STEP = 24;
-    if (dist > MAX_STEP) {
-      drone.x += (dx / dist) * MAX_STEP;
-      drone.y += (dy / dist) * MAX_STEP;
-    } else {
-      drone.x = tx;
-      drone.y = ty;
-    }
-    drone.vx = 0;
-    drone.vy = 0;
-  } else if (dist > 2) {
-    // Inclui playerVeryHigh: usa física normal com inércia para manter
-    // o delay natural de perseguição, mesmo em telhados muito altos.
+  // Na escada o drone usa a mesma física do resto do percurso (aceleração +
+  // inércia, sem teleporte): se o Horácio chega na escada com distância, o
+  // drone leva o tempo normal para alcançar ele, em vez de colar de repente.
+  // Antes existia aqui um "subida turbo" (passo direto de 24px/frame, sem
+  // física) que fazia o drone aparecer colado no Horácio na escada quase
+  // que instantâneo, como um ímã. O alvo em zigue-zague ao lado do Horácio
+  // continua o mesmo — só a chegada deixa de ser instantânea.
+  if (dist > 2) {
+    // Inclui playerVeryHigh e a escada: usa física normal com inércia para
+    // manter o delay natural de perseguição, mesmo em telhados muito altos.
     drone.vx += (dx / dist) * speed * 0.25;
     drone.vy += (dy / dist) * speed * 0.25;
   }
