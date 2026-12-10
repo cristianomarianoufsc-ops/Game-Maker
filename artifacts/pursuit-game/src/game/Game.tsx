@@ -34,7 +34,7 @@ import balconyUrl from '/balcony.png';
 import {
   CANVAS_W, CANVAS_H, GROUND_Y, PLAYER_W, PLAYER_H, DRONE_W, DRONE_H,
   PLAYER_MAX_HEALTH, SHOOT_COOLDOWN, BULLET_SPEED, CAMERA_LEAD_X, COLORS,
-  DIVE_ENERGY_MAX, PLAYER_SPEED,
+  DIVE_ENERGY_MAX, PLAYER_SPEED, setCanvasW,
 } from './constants';
 import { generateLevel, generateBuildings, generateWallTestLevel, generateTrainingLevel, markRaceStoryPhysicsBoxes, FIRE_ESCAPES } from './level';
 import {
@@ -707,12 +707,22 @@ function stripEditorSpriteBackground(src: HTMLImageElement): HTMLImageElement {
 
 const isTouchDevice = () => 'ontouchstart' in window || navigator.maxTouchPoints > 0;
 
+// Largura lógica do canvas conforme a proporção da área do jogo
+// (altura lógica fixa em 500). Clamp 700–1200: abaixo de 700 o menu não
+// cabe; acima de 1200 a câmera mostraria uma faixa absurda do cenário.
+function computeLogicalW() {
+  const reserve = isTouchDevice() ? 0 : CONTROLS_H;
+  const areaH = Math.max(1, window.innerHeight - reserve);
+  return Math.min(1200, Math.max(700, Math.round(CANVAS_H * window.innerWidth / areaH)));
+}
+
 function getScale() {
   const scaleX = window.innerWidth / CANVAS_W;
   const reserve = isTouchDevice() ? 0 : CONTROLS_H;
   const scaleY = (window.innerHeight - reserve) / CANVAS_H;
-  // Sem teto de 1x: em telas grandes o jogo cresce até caber na janela
-  // (a resolução lógica continua 900×500; o pixel art só fica maior).
+  // Sem teto de 1x: em telas grandes o jogo cresce até caber na janela.
+  // Com a largura lógica adaptada, a escala preenche a área exatamente
+  // dentro do clamp — sem barras pretas e sem distorção.
   return Math.min(scaleX, scaleY);
 }
 
@@ -1055,10 +1065,18 @@ export default function Game() {
   const npcHitImgRef = useRef<HTMLImageElement | null>(null);
   const customSpriteImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
-  // Responsive scale: fit canvas inside available viewport
+  // Largura lógica responsiva + escala: no resize (e na montagem) a largura
+  // lógica é atualizada ANTES de recalcular a escala, para a escala já ler
+  // o CANVAS_W novo e o canvas preencher a área da janela.
+  const [canvasW, setCanvasWState] = useState(() => { const w = computeLogicalW(); setCanvasW(w); return w; });
   const [scale, setScale] = useState(getScale);
   useEffect(() => {
-    const onResize = () => setScale(getScale());
+    const onResize = () => {
+      const w = computeLogicalW();
+      setCanvasW(w);
+      setCanvasWState(w);
+      setScale(getScale());
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -3187,7 +3205,7 @@ export default function Game() {
       if (!gs) return;
 
         // Cliques no menu inicial (incluindo o submenu de corrida)
-      if (gs.gamePhase === 'menu' && e.button === 0 && !showOptionsRef.current) {
+      if (gs.gamePhase === 'menu' && e.button === 0 && !showOptionsRef.current && !rankingPanelOpenRef.current) {
         // Inicia trilha do menu (chiptune) na primeira interação do usuário
         if (!menuMutedRef.current) {
           setMusicType('chiptune');
@@ -3198,7 +3216,7 @@ export default function Game() {
         const rect = canvas.getBoundingClientRect();
         const mx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
         const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
-        const { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();
+        const { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();
         if (raceMenuOpenRef.current) {
           const raceItemY = CANVAS_H / 2 - 38 + raceFocusRef.current * 46;
           const clickedRaceItem = my >= raceItemY - 20 && my <= raceItemY + 12;
@@ -3248,6 +3266,10 @@ export default function Game() {
         if (mx >= optBtnX && mx <= optBtnX + optBtnW && my >= optBtnY && my <= optBtnY + optBtnH) {
           musicTypeRef.current = getMusicType();
           showOptionsRef.current = true;
+          return;
+        }
+        if (mx >= rankingBtnX && mx <= rankingBtnX + rankingBtnW && my >= rankingBtnY && my <= rankingBtnY + rankingBtnH) {
+          openRankingBoardForCurrentSettings();
           return;
         }
         const dx = mx - gearCx;
@@ -4359,6 +4381,14 @@ export default function Game() {
 
       const ctx = canvas.getContext('2d')!;
 
+      // Hi-DPI: o backing store tem o tamanho CSS × dpr. Mapeia as coordenadas
+      // lógicas (CANVAS_W×CANVAS_H) para pixels de dispositivo a cada frame —
+      // o estado do contexto é zerado quando o canvas é redimensionado, então
+      // não basta aplicar uma vez. Todo o desenho abaixo continua em
+      // coordenadas lógicas; só a rasterização ganha resolução (texto nítido,
+      // pixel art continua com smoothing desligado nos drawImage).
+      ctx.setTransform(canvas.width / CANVAS_W, 0, 0, canvas.height / CANVAS_H, 0, 0);
+
       // ── Reconstrói grade espacial quando o array de plataformas muda ──
       if (spatialGridSourceRef.current !== gs.platforms) {
         spatialGridSourceRef.current = gs.platforms;
@@ -4374,8 +4404,20 @@ export default function Game() {
 
       // --- Update ---
       if (gs.gamePhase === 'menu') {
-        // Painel de opções aberto
-        if (showOptionsRef.current) {
+        // Painel do ranking aberto sobre o menu: nenhuma tecla do menu age
+        // por trás dele. Escape fecha o painel; as demais são descartadas.
+        if (rankingPanelOpenRef.current) {
+          if (escJustPressed.current) closeRankingPanel();
+          spaceJustPressed.current = false;
+          enterJustPressed.current = false;
+          escJustPressed.current = false;
+          pauseUpJustPressed.current = false;
+          pauseDownJustPressed.current = false;
+          optionsJustPressed.current = false;
+          trainingJustPressed.current = false;
+          editorJustPressed.current = false;
+        } else if (showOptionsRef.current) {
+          // Painel de opções aberto
           if (trainingJustPressed.current) {
             // Entra na sala de treino
             trainingJustPressed.current = false;
@@ -4445,10 +4487,10 @@ export default function Game() {
             enterJustPressed.current = false;
           }
         } else if (pauseUpJustPressed.current) {
-          menuFocusRef.current = (menuFocusRef.current - 1 + 5) % 5;
+          menuFocusRef.current = (menuFocusRef.current - 1 + 6) % 6;
           pauseUpJustPressed.current = false;
         } else if (pauseDownJustPressed.current) {
-          menuFocusRef.current = (menuFocusRef.current + 1) % 5;
+          menuFocusRef.current = (menuFocusRef.current + 1) % 6;
           pauseDownJustPressed.current = false;
         } else if (trainingJustPressed.current) {
           trainingJustPressed.current = false;
@@ -4505,7 +4547,9 @@ export default function Game() {
             gs.gamePhase = 'editor';
           }
         } else if (spaceJustPressed.current || enterJustPressed.current) {
-          if (menuFocusRef.current === 4) {
+          if (menuFocusRef.current === 5) {
+            openRankingBoardForCurrentSettings();
+          } else if (menuFocusRef.current === 4) {
             showOptionsRef.current = true;
           } else if (menuFocusRef.current === 3) {
             trainingJustPressed.current = true;
@@ -6675,8 +6719,15 @@ export default function Game() {
     reader.readAsDataURL(file);
   }, []);
 
-  const cssW = Math.floor(CANVAS_W * scale);
+  const cssW = Math.floor(canvasW * scale);
   const cssH = Math.floor(CANVAS_H * scale);
+  // Hi-DPI: backing store no tamanho CSS × dpr (dpr limitado a 2 para não
+  // estourar a memória). O navegador reduz suavemente para o tamanho CSS;
+  // sem 'pixelated' aqui, para o texto não ficar serrilhado no downsample
+  // — o pixel art continua nítido porque os drawImage usam smoothing off.
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const backingW = Math.max(1, Math.round(cssW * dpr));
+  const backingH = Math.max(1, Math.round(cssH * dpr));
 
   return (
     <div
@@ -6693,16 +6744,17 @@ export default function Game() {
         gap: 0,
       }}
     >
-      {/* Scaled canvas — internal resolution stays 900×500, CSS size scales */}
+      {/* Canvas em alta resolução — o backing store é CSS × dpr e o loop
+          mapeia as coordenadas lógicas com setTransform. O desenho continua
+          em coordenadas lógicas, mas texto e formas rasterizam nítidos. */}
       <canvas
         ref={canvasRef}
-        width={CANVAS_W}
-        height={CANVAS_H}
+        width={backingW}
+        height={backingH}
         style={{
           display: 'block',
           width: cssW,
           height: cssH,
-          imageRendering: 'pixelated',
           border: '1px solid rgba(80,50,40,0.5)',
           outline: 'none',
           boxShadow: '0 0 60px rgba(0,0,0,0.95), 0 0 20px rgba(120,20,10,0.25)',
@@ -7246,28 +7298,6 @@ export default function Game() {
           </div>
         </div>
       )}
-
-      {/* ── Ranking online (assíncrono) ── */}
-      <button
-        onClick={openRankingBoardForCurrentSettings}
-        title="Ver o ranking online"
-        style={{
-          position: 'absolute',
-          top: 12,
-          right: 12,
-          background: 'rgba(18,13,8,0.85)',
-          border: '2px solid rgba(200,160,75,0.65)',
-          borderRadius: 6,
-          color: '#e8c87a',
-          fontFamily: 'monospace',
-          fontSize: 12,
-          fontWeight: 'bold',
-          letterSpacing: 1,
-          padding: '8px 12px',
-          cursor: 'pointer',
-          zIndex: 150,
-        }}
-      >🏆 RANKING</button>
 
       {chapterOpen && (
         <div

@@ -4948,6 +4948,10 @@ export function drawControls(ctx: CanvasRenderingContext2D): void {
 
 // --- Screens ---
 
+// Altura do painel do menu — 330 para caber os 6 itens (o 6º é o RANKING).
+// Usada por getMenuHitAreas (posição do botão mute) e por drawMenuScreen.
+const MENU_PANEL_H = 330;
+
 export function getMenuHitAreas() {
   const cx = CANVAS_W / 2;
   const cy = CANVAS_H / 2;
@@ -4963,23 +4967,28 @@ export function getMenuHitAreas() {
   const raceBtnH = 34;
   const raceBtnX = cx - raceBtnW / 2;
   const raceBtnY = cy + 34;
-  const trainBtnW = 170;
+  // Botões com a mesma largura (200) — antes treino tinha 170 e opções 140.
+  const trainBtnW = 200;
   const trainBtnH = 34;
   const trainBtnX = cx - trainBtnW / 2;
   const trainBtnY = cy + 72;
-  const optBtnW = 140;
+  const optBtnW = 200;
   const optBtnH = 28;
   const optBtnX = cx - optBtnW / 2;
   const optBtnY = cy + 110;
+  const rankingBtnW = 200;
+  const rankingBtnH = 28;
+  const rankingBtnX = cx - rankingBtnW / 2;
+  const rankingBtnY = cy + 142;
   const gearCx = cx + 210 - 22;
   const gearCy = cy - 138 + 22;
   const gearR = 16;
   // Botão mute — canto inferior-esquerdo do painel
   const muteBtnX = cx - 210 + 8;
-  const muteBtnY = cy - 138 + 300 - 28;
+  const muteBtnY = cy - 138 + MENU_PANEL_H - 28;
   const muteBtnW = 76;
   const muteBtnH = 20;
-  return { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH };
+  return { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH };
 }
 
 export function drawMenuScreen(
@@ -4997,7 +5006,7 @@ export function drawMenuScreen(
   const panelX = cx - 210;
   const panelY = cy - 138;
   const panelW = 420;
-  const panelH = 300;
+  const panelH = MENU_PANEL_H;
 
   ctx.fillStyle = 'rgba(0,0,0,0.72)';
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
@@ -5019,8 +5028,13 @@ export function drawMenuScreen(
   ctx.fillStyle = 'rgba(255,60,60,0.65)';
   ctx.fillRect(panelX, panelY, panelW, 3);
 
+  // Moldura fina dourada — contorno interno do painel
+  ctx.strokeStyle = 'rgba(200,160,75,0.75)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(panelX + 4, panelY + 4, panelW - 8, panelH - 8);
+
   // Gear icon — top-right corner of panel (editor de fase)
-  const { gearCx, gearCy, gearR, storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH } = getMenuHitAreas();
+  const { gearCx, gearCy, gearR, storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH } = getMenuHitAreas();
   ctx.fillStyle = 'rgba(55,50,85,0.85)';
   ctx.beginPath();
   ctx.arc(gearCx, gearCy, gearR, 0, Math.PI * 2);
@@ -5033,10 +5047,14 @@ export function drawMenuScreen(
   ctx.textAlign = 'center';
   ctx.fillText('⚙', gearCx, gearCy + 5);
 
-  // Title
+  // Title — brilho sutil em volta do texto
+  ctx.save();
+  ctx.shadowColor = 'rgba(150,140,255,0.8)';
+  ctx.shadowBlur = 14;
   ctx.fillStyle = '#d8d5e8';
   ctx.font = 'bold 26px monospace';
   ctx.fillText('O PREÇO DA ORDEM', cx, cy - 78);
+  ctx.restore();
 
   // Divider below title
   ctx.strokeStyle = 'rgba(80,75,110,0.4)';
@@ -5056,13 +5074,30 @@ export function drawMenuScreen(
   const UNFOCUSED_TEXT  = 'rgba(130,127,145,0.55)';
   const UNFOCUSED_SUB   = 'rgba(100,97,118,0.35)';
 
+  // Borda do botão: 2px + brilho sutil na cor de destaque quando focado,
+  // 1px discreta quando não. O save/restore impede o brilho de vazar para
+  // os desenhos seguintes.
+  const strokeButtonRect = (x: number, y: number, w: number, h: number, focused: boolean, accent: string) => {
+    if (focused) {
+      ctx.save();
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 10;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = UNFOCUSED_BORDER;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, w, h);
+    }
+  };
+
   // MODO HISTÓRIA button  (focus 0)
   const storyFocused = menuFocus === 0;
   ctx.fillStyle = storyFocused ? FOCUSED_BG : UNFOCUSED_BG;
   ctx.fillRect(storyBtnX, storyBtnY, storyBtnW, storyBtnH);
-  ctx.strokeStyle = storyFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
-  ctx.lineWidth = storyFocused ? 2 : 1;
-  ctx.strokeRect(storyBtnX, storyBtnY, storyBtnW, storyBtnH);
+  strokeButtonRect(storyBtnX, storyBtnY, storyBtnW, storyBtnH, storyFocused, FOCUSED_BORDER);
   ctx.fillStyle = storyFocused ? FOCUSED_TEXT : UNFOCUSED_TEXT;
   ctx.font = storyFocused ? 'bold 16px monospace' : '13px monospace';
   ctx.fillText('MODO HISTÓRIA', cx, storyBtnY + (storyFocused ? 22 : 24));
@@ -5074,9 +5109,7 @@ export function drawMenuScreen(
   const chapterFocused = menuFocus === 1;
   ctx.fillStyle = chapterFocused ? FOCUSED_BG : UNFOCUSED_BG;
   ctx.fillRect(chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH);
-  ctx.strokeStyle = chapterFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
-  ctx.lineWidth = chapterFocused ? 2 : 1;
-  ctx.strokeRect(chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH);
+  strokeButtonRect(chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, chapterFocused, FOCUSED_BORDER);
   ctx.fillStyle = chapterFocused ? FOCUSED_TEXT : UNFOCUSED_TEXT;
   ctx.font = chapterFocused ? 'bold 14px monospace' : '11px monospace';
   ctx.fillText('LER CAPÍTULO 1', cx, chapterBtnY + (chapterFocused ? 18 : 20));
@@ -5088,9 +5121,7 @@ export function drawMenuScreen(
   const raceFocused = menuFocus === 2;
   ctx.fillStyle = raceFocused ? 'rgba(255,150,40,0.15)' : UNFOCUSED_BG;
   ctx.fillRect(raceBtnX, raceBtnY, raceBtnW, raceBtnH);
-  ctx.strokeStyle = raceFocused ? 'rgba(255,170,55,1)' : UNFOCUSED_BORDER;
-  ctx.lineWidth = raceFocused ? 2 : 1;
-  ctx.strokeRect(raceBtnX, raceBtnY, raceBtnW, raceBtnH);
+  strokeButtonRect(raceBtnX, raceBtnY, raceBtnW, raceBtnH, raceFocused, 'rgba(255,170,55,1)');
   ctx.fillStyle = raceFocused ? 'rgba(255,190,70,1)' : UNFOCUSED_TEXT;
   ctx.font = raceFocused ? 'bold 14px monospace' : '11px monospace';
   ctx.fillText('CORRIDA', cx, raceBtnY + (raceFocused ? 18 : 20));
@@ -5102,9 +5133,7 @@ export function drawMenuScreen(
   const trainFocused = menuFocus === 3;
   ctx.fillStyle = trainFocused ? FOCUSED_BG : UNFOCUSED_BG;
   ctx.fillRect(trainBtnX, trainBtnY, trainBtnW, trainBtnH);
-  ctx.strokeStyle = trainFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
-  ctx.lineWidth = trainFocused ? 2 : 1;
-  ctx.strokeRect(trainBtnX, trainBtnY, trainBtnW, trainBtnH);
+  strokeButtonRect(trainBtnX, trainBtnY, trainBtnW, trainBtnH, trainFocused, FOCUSED_BORDER);
   ctx.fillStyle = trainFocused ? FOCUSED_TEXT : UNFOCUSED_TEXT;
   ctx.font = trainFocused ? 'bold 14px monospace' : '11px monospace';
   ctx.fillText('SALA DE TREINO', cx, trainBtnY + (trainFocused ? 19 : 20));
@@ -5116,15 +5145,29 @@ export function drawMenuScreen(
   const optFocused = menuFocus === 4;
   ctx.fillStyle = optFocused ? FOCUSED_BG : UNFOCUSED_BG;
   ctx.fillRect(optBtnX, optBtnY, optBtnW, optBtnH);
-  ctx.strokeStyle = optFocused ? FOCUSED_BORDER : UNFOCUSED_BORDER;
-  ctx.lineWidth = optFocused ? 2 : 1;
-  ctx.strokeRect(optBtnX, optBtnY, optBtnW, optBtnH);
+  strokeButtonRect(optBtnX, optBtnY, optBtnW, optBtnH, optFocused, FOCUSED_BORDER);
   ctx.fillStyle = optFocused ? FOCUSED_TEXT : UNFOCUSED_TEXT;
   ctx.font = optFocused ? 'bold 14px monospace' : '11px monospace';
   ctx.fillText('OPÇÕES', cx, optBtnY + (optFocused ? 16 : 17));
   ctx.fillStyle = optFocused ? FOCUSED_SUB : UNFOCUSED_SUB;
   ctx.font = '9px monospace';
   ctx.fillText('O', cx, optBtnY + (optFocused ? 26 : 25));
+
+  // RANKING button (focus 5) — último item do menu, abre o ranking online
+  const RANKING_BG = 'rgba(232,200,122,0.15)';
+  const RANKING_BORDER = 'rgba(232,200,122,1)';
+  const RANKING_TEXT = 'rgba(232,200,122,1)';
+  const RANKING_SUB = 'rgba(220,190,120,0.7)';
+  const rankingFocused = menuFocus === 5;
+  ctx.fillStyle = rankingFocused ? RANKING_BG : UNFOCUSED_BG;
+  ctx.fillRect(rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH);
+  strokeButtonRect(rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH, rankingFocused, RANKING_BORDER);
+  ctx.fillStyle = rankingFocused ? RANKING_TEXT : UNFOCUSED_TEXT;
+  ctx.font = rankingFocused ? 'bold 14px monospace' : '11px monospace';
+  ctx.fillText('🏆 RANKING', cx, rankingBtnY + (rankingFocused ? 16 : 17));
+  ctx.fillStyle = rankingFocused ? RANKING_SUB : UNFOCUSED_SUB;
+  ctx.font = '9px monospace';
+  ctx.fillText('ESPAÇO', cx, rankingBtnY + (rankingFocused ? 26 : 25));
 
   // Botão mute — canto inferior-esquerdo do painel
   const { muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();

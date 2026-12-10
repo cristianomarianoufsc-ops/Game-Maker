@@ -1,4 +1,9 @@
-export const CANVAS_W = 900;
+// Largura lógica do canvas — MUTÁVEL: se adapta à proporção da janela
+// (altura lógica continua 500). Atualizada no resize via setCanvasW, antes
+// de recalcular a escala. Todos os usos são em tempo de execução dentro de
+// funções, então o binding vivo (ESM) sempre vê o valor atual.
+export let CANVAS_W = 900;
+export function setCanvasW(w: number) { CANVAS_W = w; }
 export const CANVAS_H = 500;
 
 export const GRAVITY = 0.55;
