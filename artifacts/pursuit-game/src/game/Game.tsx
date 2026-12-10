@@ -764,7 +764,8 @@ export default function Game() {
   const raceMenuOpenRef = useRef(false);
   const raceFocusRef = useRef(0);
   const raceDroneEnabledRef = useRef(true);
-  const raceCheckpointsEnabledRef = useRef(false);
+  // Checkpoints na corrida são sempre ativados — não há opção para desligar.
+  const raceCheckpointsEnabledRef = useRef(true);
   const raceRoundTargetRef = useRef<1 | 2 | 3>(1);
   const ghostSpawnRef = useRef<{ x: number; y: number }>({ x: 100, y: 0 });
   const ghostTrailRef = useRef<{ x: number; y: number; d: string }[]>([]);
@@ -3199,8 +3200,6 @@ export default function Game() {
             if (raceFocusRef.current === 0) {
               raceDroneEnabledRef.current = !raceDroneEnabledRef.current;
             } else if (raceFocusRef.current === 1) {
-              raceCheckpointsEnabledRef.current = !raceCheckpointsEnabledRef.current;
-            } else if (raceFocusRef.current === 2) {
               raceRoundTargetRef.current = (raceRoundTargetRef.current % 3 + 1) as 1 | 2 | 3;
             } else {
               raceMenuOpenRef.current = false;
@@ -4410,23 +4409,21 @@ export default function Game() {
             if (raceFocusRef.current === 0) {
               raceDroneEnabledRef.current = !raceDroneEnabledRef.current;
             } else if (raceFocusRef.current === 1) {
-              raceCheckpointsEnabledRef.current = !raceCheckpointsEnabledRef.current;
-            } else if (raceFocusRef.current === 2) {
               raceRoundTargetRef.current = (raceRoundTargetRef.current % 3 + 1) as 1 | 2 | 3;
             }
             raceLeftJustPressed.current = false;
             raceRightJustPressed.current = false;
           } else if (pauseUpJustPressed.current) {
-            raceFocusRef.current = (raceFocusRef.current - 1 + 4) % 4;
+            raceFocusRef.current = (raceFocusRef.current - 1 + 3) % 3;
             pauseUpJustPressed.current = false;
           } else if (pauseDownJustPressed.current) {
-            raceFocusRef.current = (raceFocusRef.current + 1) % 4;
+            raceFocusRef.current = (raceFocusRef.current + 1) % 3;
             pauseDownJustPressed.current = false;
           } else if (escJustPressed.current) {
             raceMenuOpenRef.current = false;
             escJustPressed.current = false;
           } else if (spaceJustPressed.current || enterJustPressed.current) {
-            if (raceFocusRef.current === 3) {
+            if (raceFocusRef.current === 2) {
               raceMenuOpenRef.current = false;
               resetGame('race');
             }
@@ -6503,7 +6500,6 @@ export default function Game() {
           raceMenuOpenRef.current,
           raceFocusRef.current,
           raceDroneEnabledRef.current,
-          raceCheckpointsEnabledRef.current,
           raceRoundTargetRef.current,
         );
         if (showOptionsRef.current) drawOptionsScreen(ctx);
@@ -7392,16 +7388,6 @@ export default function Game() {
                         key={String(v)}
                         onClick={() => setRankingPanel({ mode: 'board', config: { ...rankingPanel.config, droneEnabled: v } })}
                         style={rankingCategoryBtn(rankingPanel.config.droneEnabled === v)}
-                      >{v ? 'sim' : 'não'}</button>
-                    ))}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, width: 78 }}>Checkpoints</span>
-                    {([true, false] as const).map(v => (
-                      <button
-                        key={String(v)}
-                        onClick={() => setRankingPanel({ mode: 'board', config: { ...rankingPanel.config, checkpointsEnabled: v } })}
-                        style={rankingCategoryBtn(rankingPanel.config.checkpointsEnabled === v)}
                       >{v ? 'sim' : 'não'}</button>
                     ))}
                   </div>
