@@ -1153,13 +1153,27 @@ export default function Game() {
   const rankingShownForSeriesRef = useRef(false);
   const rankingPanelOpenRef = useRef(false);
 
+  // O modo principal é o História (com drone, só por tempo). A janela do
+  // ranking abre logo de cara nessa lista, e as outras modalidades ficam
+  // na aba Corrida, onde dá para escolher voltas, drone e checkpoints.
+  const STORY_RANKING_CONFIG: RankingRaceConfig = { rounds: 1, droneEnabled: true, checkpointsEnabled: true };
+  const isStoryRankingConfig = (config: RankingRaceConfig): boolean =>
+    config.rounds === 1 && config.droneEnabled && config.checkpointsEnabled;
+  const [rankingTab, setRankingTab] = useState<'story' | 'race'>('story');
+
   // A consulta só dispara com o painel aberto (enabled) — sem o servidor
-  // no ar, o jogo não faz nenhuma requisição sozinho.
-  const rankingBoardParams: GetLeaderboardParams | undefined = rankingPanel
+  // no ar, o jogo não faz nenhuma requisição sozinho. Na aba História, a
+  // lista é a do modo história; na aba Corrida, a da configuração escolhida.
+  const rankingViewConfig: RankingRaceConfig | undefined = rankingPanel
+    ? rankingPanel.mode === 'board' && rankingTab === 'story'
+      ? STORY_RANKING_CONFIG
+      : rankingPanel.config
+    : undefined;
+  const rankingBoardParams: GetLeaderboardParams | undefined = rankingViewConfig
     ? {
-        rounds: rankingPanel.config.rounds,
-        droneEnabled: rankingPanel.config.droneEnabled,
-        checkpointsEnabled: rankingPanel.config.checkpointsEnabled,
+        rounds: rankingViewConfig.rounds,
+        droneEnabled: rankingViewConfig.droneEnabled,
+        checkpointsEnabled: rankingViewConfig.checkpointsEnabled,
         limit: 10,
       }
     : undefined;
@@ -1204,6 +1218,9 @@ export default function Game() {
   };
 
   const openRankingBoardForCurrentSettings = () => {
+    // A janela abre na lista do modo história; a aba Corrida guarda as
+    // configurações atuais da corrida para quando o jogador trocar de aba.
+    setRankingTab('story');
     openRankingBoard({
       rounds: raceRoundTargetRef.current,
       droneEnabled: raceDroneEnabledRef.current,
@@ -1240,6 +1257,7 @@ export default function Game() {
       setRankingPending(null);
       setRankingSubmitStatus('idle');
       setRankingPanel({ mode: 'board', config: rankingPanel.config });
+      setRankingTab(isStoryRankingConfig(rankingPanel.config) ? 'story' : 'race');
       void leaderboardQuery.refetch();
     } catch {
       setRankingSubmitStatus('error');
@@ -5817,11 +5835,7 @@ export default function Game() {
           !rankingShownForSeriesRef.current
         ) {
           rankingShownForSeriesRef.current = true;
-          const config: RankingRaceConfig = {
-            rounds: 1,
-            droneEnabled: true,
-            checkpointsEnabled: true,
-          };
+          const config: RankingRaceConfig = STORY_RANKING_CONFIG;
           const timeMs = Math.round(gs.time);
           rankingPanelOpenRef.current = true;
           setRankingPending({ timeMs, config });
@@ -7330,7 +7344,10 @@ export default function Game() {
                   }}
                 >{rankingSubmitStatus === 'sending' ? 'ENVIANDO…' : 'ENVIAR PARA O RANKING'}</button>
                 <button
-                  onClick={() => setRankingPanel({ mode: 'board', config: rankingPanel.config })}
+                  onClick={() => {
+                    setRankingTab(isStoryRankingConfig(rankingPanel.config) ? 'story' : 'race');
+                    setRankingPanel({ mode: 'board', config: rankingPanel.config });
+                  }}
                   style={{ background: 'none', border: 'none', color: 'rgba(232,200,122,0.8)', fontFamily: 'monospace', fontSize: 12, cursor: 'pointer' }}
                 >Ver ranking sem enviar →</button>
                 <div style={{ color: 'rgba(200,176,144,0.55)', fontSize: 11, textAlign: 'center' }}>
@@ -7339,9 +7356,24 @@ export default function Game() {
               </>
             ) : (
               <>
-                <div style={{ color: 'rgba(200,176,144,0.8)', fontSize: 11 }}>
-                  {describeRaceConfig(rankingPanel.config)}
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    onClick={() => setRankingTab('story')}
+                    style={rankingCategoryBtn(rankingTab === 'story')}
+                  >História</button>
+                  <button
+                    onClick={() => setRankingTab('race')}
+                    style={rankingCategoryBtn(rankingTab === 'race')}
+                  >Corrida</button>
                 </div>
+                <div style={{ color: 'rgba(200,176,144,0.8)', fontSize: 11 }}>
+                  {describeRaceConfig(rankingTab === 'story' ? STORY_RANKING_CONFIG : rankingPanel.config)}
+                </div>
+                {rankingTab === 'story' ? (
+                  <div style={{ color: 'rgba(200,176,144,0.55)', fontSize: 11 }}>
+                    Modo História — vale só o tempo, quem chega primeiro.
+                  </div>
+                ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     <span style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, width: 78 }}>Melhor de</span>
@@ -7374,10 +7406,11 @@ export default function Game() {
                     ))}
                   </div>
                 </div>
-                {rankingPending &&
-                  rankingPending.config.rounds === rankingPanel.config.rounds &&
-                  rankingPending.config.droneEnabled === rankingPanel.config.droneEnabled &&
-                  rankingPending.config.checkpointsEnabled === rankingPanel.config.checkpointsEnabled && (
+                )}
+                {rankingPending && rankingViewConfig &&
+                  rankingPending.config.rounds === rankingViewConfig.rounds &&
+                  rankingPending.config.droneEnabled === rankingViewConfig.droneEnabled &&
+                  rankingPending.config.checkpointsEnabled === rankingViewConfig.checkpointsEnabled && (
                   <button
                     onClick={() => setRankingPanel({ mode: 'submit', timeMs: rankingPending.timeMs, config: rankingPending.config })}
                     style={{
