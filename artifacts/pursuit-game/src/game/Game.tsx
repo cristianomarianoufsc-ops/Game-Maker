@@ -711,7 +711,9 @@ function getScale() {
   const scaleX = window.innerWidth / CANVAS_W;
   const reserve = isTouchDevice() ? 0 : CONTROLS_H;
   const scaleY = (window.innerHeight - reserve) / CANVAS_H;
-  return Math.min(1, scaleX, scaleY);
+  // Sem teto de 1x: em telas grandes o jogo cresce até caber na janela
+  // (a resolução lógica continua 900×500; o pixel art só fica maior).
+  return Math.min(scaleX, scaleY);
 }
 
 // Cache de gradientes de poças do chão — keyed por worldX*10000+platY
