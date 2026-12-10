@@ -1182,6 +1182,20 @@ export default function Game() {
   const describeRaceConfig = (config: RankingRaceConfig): string =>
     `Melhor de ${config.rounds} • Drone: ${config.droneEnabled ? 'sim' : 'não'} • Checkpoints: ${config.checkpointsEnabled ? 'sim' : 'não'}`;
 
+  // Botão do seletor de categoria no painel do ranking: a categoria ativa
+  // fica dourada; trocar a categoria recarrega o ranking daquela lista.
+  const rankingCategoryBtn = (active: boolean): React.CSSProperties => ({
+    background: active ? 'rgba(200,155,75,0.35)' : 'rgba(255,255,255,0.04)',
+    border: active ? '1px solid rgba(200,160,75,0.8)' : '1px solid rgba(200,160,75,0.35)',
+    borderRadius: 5,
+    color: active ? '#e8c87a' : 'rgba(200,176,144,0.85)',
+    fontFamily: 'monospace',
+    fontSize: 11,
+    fontWeight: active ? 'bold' : 'normal',
+    padding: '4px 9px',
+    cursor: 'pointer',
+  });
+
   const openRankingBoard = (config: RankingRaceConfig) => {
     rankingPanelOpenRef.current = true;
     setRankingSubmitStatus('idle');
@@ -7327,6 +7341,38 @@ export default function Game() {
               <>
                 <div style={{ color: 'rgba(200,176,144,0.8)', fontSize: 11 }}>
                   {describeRaceConfig(rankingPanel.config)}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, width: 78 }}>Melhor de</span>
+                    {([1, 2, 3] as const).map(n => (
+                      <button
+                        key={n}
+                        onClick={() => setRankingPanel({ mode: 'board', config: { ...rankingPanel.config, rounds: n } })}
+                        style={rankingCategoryBtn(rankingPanel.config.rounds === n)}
+                      >{n}</button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, width: 78 }}>Drone</span>
+                    {([true, false] as const).map(v => (
+                      <button
+                        key={String(v)}
+                        onClick={() => setRankingPanel({ mode: 'board', config: { ...rankingPanel.config, droneEnabled: v } })}
+                        style={rankingCategoryBtn(rankingPanel.config.droneEnabled === v)}
+                      >{v ? 'sim' : 'não'}</button>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, width: 78 }}>Checkpoints</span>
+                    {([true, false] as const).map(v => (
+                      <button
+                        key={String(v)}
+                        onClick={() => setRankingPanel({ mode: 'board', config: { ...rankingPanel.config, checkpointsEnabled: v } })}
+                        style={rankingCategoryBtn(rankingPanel.config.checkpointsEnabled === v)}
+                      >{v ? 'sim' : 'não'}</button>
+                    ))}
+                  </div>
                 </div>
                 {rankingPending &&
                   rankingPending.config.rounds === rankingPanel.config.rounds &&
