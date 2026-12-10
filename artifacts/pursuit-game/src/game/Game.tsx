@@ -7273,7 +7273,7 @@ export default function Game() {
           style={{
             position: 'absolute',
             inset: 0,
-            background: 'rgba(0,0,0,0.85)',
+            background: 'rgba(0,0,0,0.92)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -7287,7 +7287,7 @@ export default function Game() {
               border: '1px solid rgba(200,160,75,0.3)',
               borderRadius: 4,
               boxShadow: '0 12px 48px rgba(0,0,0,0.7)',
-              width: 'min(680px, calc(100% - 40px))',
+              width: 'min(1080px, calc(100% - 48px))',
               maxHeight: '88vh',
               display: 'flex',
               flexDirection: 'column',
@@ -7304,7 +7304,7 @@ export default function Game() {
                 style={{ background: 'none', border: 'none', color: '#f0ead8', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
               >✕</button>
             </div>
-            <div style={{ overflowY: 'auto', padding: '36px 48px 28px', color: '#ece7db' }}>
+            <div style={{ overflowY: 'auto', padding: '40px 72px 32px', color: '#ece7db' }}>
               <div style={{ textAlign: 'center', marginBottom: 28 }}>
                 <div style={{ fontSize: 12, letterSpacing: 3, color: '#9a917e', marginBottom: 10 }}>PARTE I — A QUEDA E O REFÚGIO</div>
                 <div style={{ fontSize: 24, fontWeight: 'bold', letterSpacing: 1, color: '#f0ead8' }}>CAPÍTULO 1</div>
