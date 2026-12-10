@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback, useState } from 'react';
 import { getGetLeaderboardQueryKey, useCreateRaceRun, useGetLeaderboard } from '@workspace/api-client-react';
 import type { GetLeaderboardParams } from '@workspace/api-client-react';
 import { createGhostPlayer, stepGhostPlayer, isGhostDead, loadGhostRecording, isGhostReplayActive } from './ghostPlayer';
+import { CAPITULO_1_TEXTO } from './capitulo1';
 import type { GameState, Keys, Player, Drone, Platform, Bystander } from './types';
 import spriteUrl from '/horacio_transparent.png';
 import runSheetUrl from '/run_sheet_transparent.png';
@@ -1152,6 +1153,8 @@ export default function Game() {
   const [rankingSubmitStatus, setRankingSubmitStatus] = useState<'idle' | 'sending' | 'error'>('idle');
   const [rankingSubmitError, setRankingSubmitError] = useState<string | null>(null);
   const [rankingSubmittedRank, setRankingSubmittedRank] = useState<number | null>(null);
+  // Leitor do Capítulo 1 do livro "O Preço da Ordem".
+  const [chapterOpen, setChapterOpen] = useState(false);
   const rankingShownForSeriesRef = useRef(false);
   const rankingPanelOpenRef = useRef(false);
 
@@ -7257,6 +7260,81 @@ export default function Game() {
           zIndex: 150,
         }}
       >🏆 RANKING</button>
+
+      <button
+        onClick={() => setChapterOpen(true)}
+        title="Ler o Capítulo 1 do livro O Preço da Ordem"
+        style={{
+          position: 'absolute',
+          top: 12,
+          left: 12,
+          background: 'rgba(18,13,8,0.85)',
+          border: '2px solid rgba(200,160,75,0.65)',
+          borderRadius: 6,
+          color: '#e8c87a',
+          fontFamily: 'monospace',
+          fontSize: 12,
+          fontWeight: 'bold',
+          letterSpacing: 1,
+          padding: '8px 12px',
+          cursor: 'pointer',
+          zIndex: 150,
+        }}
+      >📖 CAPÍTULO 1</button>
+
+      {chapterOpen && (
+        <div
+          onClick={() => setChapterOpen(false)}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'rgba(0,0,0,0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 300,
+          }}
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            style={{
+              background: '#171008',
+              border: '2px solid rgba(200,160,75,0.7)',
+              borderRadius: 8,
+              padding: '18px 20px',
+              width: 'min(560px, calc(100% - 40px))',
+              maxHeight: 'min(80vh, 600px)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              fontFamily: 'monospace',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ color: '#e8c87a', fontWeight: 'bold', fontSize: 15, letterSpacing: 1 }}>
+                📖 CAPÍTULO 1 — LINHAS INVISÍVEIS
+              </span>
+              <button
+                onClick={() => setChapterOpen(false)}
+                style={{ background: 'none', border: 'none', color: 'rgba(232,200,122,0.7)', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
+              >✕</button>
+            </div>
+            <div style={{ color: 'rgba(200,176,144,0.7)', fontSize: 11, textAlign: 'center' }}>
+              O Preço da Ordem — Livro 1 · “Sobrevivência” · De Cristiano Mariano
+            </div>
+            <div
+              style={{
+                overflowY: 'auto',
+                color: '#e8dcc8',
+                fontSize: 13,
+                lineHeight: 1.7,
+                whiteSpace: 'pre-line',
+                paddingRight: 4,
+              }}
+            >{CAPITULO_1_TEXTO}</div>
+          </div>
+        </div>
+      )}
 
       {rankingPanel && (
         <div
