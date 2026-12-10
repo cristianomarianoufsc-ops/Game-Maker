@@ -1743,19 +1743,31 @@ export function updateDrone(
 
   const speed = DRONE_BASE_SPEED;
 
-  // Na escada, dois momentos:
+  // Na escada, dois momentos, com histerese para não ficar ligando e
+  // desligando no meio do zigue-zague:
   // • Longe do Horácio: física normal (sem turbo) — o drone se aproxima na
   //   velocidade do resto do percurso, sem colar de repente.
-  // • Perto do Horácio (a menos de ~340px): o zigue-zague agressivo de antes
-  //   (passo turbo entre os polos + tiro nos extremos). 340px cobre a
-  //   oscilação inteira entre os polos (~322px no máximo), então, uma vez
-  //   engajado, o modo agressivo não fica ligando e desligando.
-  const LADDER_ENGAGE_DIST = 340;
+  // • Bem perto do Horácio (a menos de ~120px, um braço esticado encostando
+  //   nele): o zigue-zague agressivo de antes (passo turbo entre os polos +
+  //   tiro nos extremos). Uma vez agressivo, só sai do modo se ficar longe
+  //   de novo (mais de ~380px), o que cobre a oscilação inteira entre os
+  //   polos (~322px no máximo).
+  const LADDER_ENGAGE_DIST = 120;
+  const LADDER_DISENGAGE_DIST = 380;
   const droneToPlayerDist = Math.sqrt(
     (player.x + player.w / 2 - (drone.x + DRONE_W / 2)) ** 2 +
     (player.y + player.h / 2 - (drone.y + DRONE_H / 2)) ** 2,
   );
-  if (playerNearFireEscape && droneToPlayerDist < LADDER_ENGAGE_DIST) {
+  if (playerNearFireEscape) {
+    if (drone.ladderAggressive) {
+      if (droneToPlayerDist > LADDER_DISENGAGE_DIST) drone.ladderAggressive = false;
+    } else if (droneToPlayerDist < LADDER_ENGAGE_DIST) {
+      drone.ladderAggressive = true;
+    }
+  } else {
+    drone.ladderAggressive = false;
+  }
+  if (playerNearFireEscape && drone.ladderAggressive) {
     // Modo agressivo na escada: move o drone diretamente em direção ao alvo,
     // ignorando física/inércia, pra alternar entre os polos rapidamente.
     const MAX_STEP = 24;

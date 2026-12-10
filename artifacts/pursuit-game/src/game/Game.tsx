@@ -255,6 +255,7 @@ function makeDrone(): Drone {
     stuckLastX: -80,
     lastFireSide: 0,
     aimTimer: 0,
+    ladderAggressive: false,
   };
 }
 
