@@ -1743,16 +1743,34 @@ export function updateDrone(
 
   const speed = DRONE_BASE_SPEED;
 
-  // Na escada o drone usa a mesma física do resto do percurso (aceleração +
-  // inércia, sem teleporte): se o Horácio chega na escada com distância, o
-  // drone leva o tempo normal para alcançar ele, em vez de colar de repente.
-  // Antes existia aqui um "subida turbo" (passo direto de 24px/frame, sem
-  // física) que fazia o drone aparecer colado no Horácio na escada quase
-  // que instantâneo, como um ímã. O alvo em zigue-zague ao lado do Horácio
-  // continua o mesmo — só a chegada deixa de ser instantânea.
-  if (dist > 2) {
-    // Inclui playerVeryHigh e a escada: usa física normal com inércia para
-    // manter o delay natural de perseguição, mesmo em telhados muito altos.
+  // Na escada, dois momentos:
+  // • Longe do Horácio: física normal (sem turbo) — o drone se aproxima na
+  //   velocidade do resto do percurso, sem colar de repente.
+  // • Perto do Horácio (a menos de ~340px): o zigue-zague agressivo de antes
+  //   (passo turbo entre os polos + tiro nos extremos). 340px cobre a
+  //   oscilação inteira entre os polos (~322px no máximo), então, uma vez
+  //   engajado, o modo agressivo não fica ligando e desligando.
+  const LADDER_ENGAGE_DIST = 340;
+  const droneToPlayerDist = Math.sqrt(
+    (player.x + player.w / 2 - (drone.x + DRONE_W / 2)) ** 2 +
+    (player.y + player.h / 2 - (drone.y + DRONE_H / 2)) ** 2,
+  );
+  if (playerNearFireEscape && droneToPlayerDist < LADDER_ENGAGE_DIST) {
+    // Modo agressivo na escada: move o drone diretamente em direção ao alvo,
+    // ignorando física/inércia, pra alternar entre os polos rapidamente.
+    const MAX_STEP = 24;
+    if (dist > MAX_STEP) {
+      drone.x += (dx / dist) * MAX_STEP;
+      drone.y += (dy / dist) * MAX_STEP;
+    } else {
+      drone.x = tx;
+      drone.y = ty;
+    }
+    drone.vx = 0;
+    drone.vy = 0;
+  } else if (dist > 2) {
+    // Inclui playerVeryHigh: usa física normal com inércia para manter
+    // o delay natural de perseguição, mesmo em telhados muito altos.
     drone.vx += (dx / dist) * speed * 0.25;
     drone.vy += (dy / dist) * speed * 0.25;
   }
