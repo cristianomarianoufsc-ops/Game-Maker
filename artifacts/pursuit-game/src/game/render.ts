@@ -4985,6 +4985,7 @@ export function drawMenuScreen(
   raceMenuOpen = false,
   raceFocus = 0,
   raceDroneEnabled = true,
+  raceCheckpointsEnabled = true,
   raceRoundTarget: 1 | 2 | 3 = 1,
 ): void {
   const cx = CANVAS_W / 2;
@@ -5145,10 +5146,10 @@ export function drawMenuScreen(
     ctx.fillText('MODO CORRIDA', cx, cy - 76);
     const items = [
       { label: 'DRONE:', value: raceDroneEnabled ? 'SIM' : 'NÃO', configurable: true },
+      { label: 'CHECKPOINTS:', value: raceCheckpointsEnabled ? 'SIM' : 'NÃO', configurable: true },
       { label: 'VITÓRIAS P/ VENCER:', value: String(raceRoundTarget), configurable: true },
       { label: 'INICIAR', value: '', configurable: false },
     ];
-    // Checkpoints não aparecem aqui: na corrida eles são sempre ativados.
     items.forEach((label, index) => {
       const y = cy - 38 + index * 46;
       const focused = raceFocus === index;
