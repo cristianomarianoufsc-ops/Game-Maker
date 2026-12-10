@@ -7283,7 +7283,8 @@ export default function Game() {
           <div
             onClick={e => e.stopPropagation()}
             style={{
-              background: '#fdfcf8',
+              background: '#232323',
+              border: '1px solid rgba(200,160,75,0.3)',
               borderRadius: 4,
               boxShadow: '0 12px 48px rgba(0,0,0,0.7)',
               width: 'min(680px, calc(100% - 40px))',
@@ -7294,7 +7295,7 @@ export default function Game() {
               fontFamily: "Georgia, 'Times New Roman', serif",
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#2b2b2b', padding: '10px 16px', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#161616', borderBottom: '1px solid rgba(200,160,75,0.3)', padding: '10px 16px', flexShrink: 0 }}>
               <span style={{ color: '#f0ead8', fontSize: 13, letterSpacing: 0.5, fontFamily: 'monospace' }}>
                 O PREÇO DA ORDEM — CAPÍTULO 1
               </span>
@@ -7303,17 +7304,29 @@ export default function Game() {
                 style={{ background: 'none', border: 'none', color: '#f0ead8', cursor: 'pointer', fontSize: 16, lineHeight: 1 }}
               >✕</button>
             </div>
-            <div style={{ overflowY: 'auto', padding: '36px 48px 28px', color: '#1c1a17' }}>
+            <div style={{ overflowY: 'auto', padding: '36px 48px 28px', color: '#ece7db' }}>
               <div style={{ textAlign: 'center', marginBottom: 28 }}>
-                <div style={{ fontSize: 12, letterSpacing: 3, color: '#6b6455', marginBottom: 10 }}>PARTE I — A QUEDA E O REFÚGIO</div>
-                <div style={{ fontSize: 24, fontWeight: 'bold', letterSpacing: 1 }}>CAPÍTULO 1</div>
-                <div style={{ fontSize: 17, fontStyle: 'italic', color: '#3a352c', marginTop: 4 }}>Linhas Invisíveis</div>
-                <div style={{ fontSize: 12, color: '#6b6455', marginTop: 12 }}>De Cristiano Mariano · Livro 1 — “Sobrevivência”</div>
+                <div style={{ fontSize: 12, letterSpacing: 3, color: '#9a917e', marginBottom: 10 }}>PARTE I — A QUEDA E O REFÚGIO</div>
+                <div style={{ fontSize: 24, fontWeight: 'bold', letterSpacing: 1, color: '#f0ead8' }}>CAPÍTULO 1</div>
+                <div style={{ fontSize: 17, fontStyle: 'italic', color: '#d8d2c2', marginTop: 4 }}>Linhas Invisíveis</div>
+                <div style={{ fontSize: 12, color: '#9a917e', marginTop: 12 }}>De Cristiano Mariano · Livro 1 — “Sobrevivência”</div>
               </div>
               {CAPITULO_1_TEXTO.split('\n\n').slice(1).map((para, i) => (
-                <p key={i} style={{ fontSize: 16, lineHeight: 1.9, textAlign: 'justify', margin: '0 0 1.1em', whiteSpace: 'pre-line' }}>{para}</p>
+                <p key={i} style={{ fontSize: 16, lineHeight: 1.9, textAlign: 'justify', margin: '0 0 1.1em' }}>
+                  {para.split('\n').map((line, li) => {
+                    const isDialogue = line.startsWith('— ');
+                    const isDrone = isDialogue && (line.includes('Cidadão em situação irregular') || line.includes('Última advertência') || line.includes('Alvo fugiu'));
+                    const lineColor = isDrone ? '#8fd8ff' : isDialogue ? '#e8c87a' : undefined;
+                    return (
+                      <span key={li}>
+                        {li > 0 && <br />}
+                        {lineColor ? <span style={{ color: lineColor }}>{line}</span> : line}
+                      </span>
+                    );
+                  })}
+                </p>
               ))}
-              <div style={{ textAlign: 'center', fontSize: 12, color: '#8a8371', marginTop: 8 }}>— fim do capítulo 1 —</div>
+              <div style={{ textAlign: 'center', fontSize: 12, color: '#9a917e', marginTop: 8 }}>— fim do capítulo 1 —</div>
             </div>
           </div>
         </div>
