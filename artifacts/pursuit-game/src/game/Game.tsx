@@ -5790,6 +5790,32 @@ export default function Game() {
           setRankingSubmitError(null);
           setRankingPanel({ mode: 'submit', timeMs, config });
         }
+        // ── Ranking online: vitória no modo história → oferece o envio ──
+        // Antes o campo de apelido só aparecia na vitória da série de
+        // corrida; quem vencia no modo história via a tela de vitória mas
+        // nunca o campo. O tempo da história entra como Melhor de 1, com
+        // drone e com checkpoints (as regras da história). Não vale no
+        // teste do editor (spawn no meio da fase geraria tempo falso).
+        if (
+          gs.gameMode === 'story' &&
+          !editorTestModeRef.current &&
+          gs.victoryTimer <= 0 &&
+          !rankingShownForSeriesRef.current
+        ) {
+          rankingShownForSeriesRef.current = true;
+          const config: RankingRaceConfig = {
+            rounds: 1,
+            droneEnabled: true,
+            checkpointsEnabled: true,
+          };
+          const timeMs = Math.round(gs.time);
+          rankingPanelOpenRef.current = true;
+          setRankingPending({ timeMs, config });
+          setRankingSubmittedRank(null);
+          setRankingSubmitStatus('idle');
+          setRankingSubmitError(null);
+          setRankingPanel({ mode: 'submit', timeMs, config });
+        }
         // Horácio auto-corre apenas na vitória dele (ou na fuga da História).
         // Quando o rival vence, manter o jogador parado evita que a transição
         // pareça uma vitória do jogador e não altera seu estado físico.
