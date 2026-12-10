@@ -4948,9 +4948,9 @@ export function drawControls(ctx: CanvasRenderingContext2D): void {
 
 // --- Screens ---
 
-// Altura do painel do menu — 330 para caber os 6 itens (o 6º é o RANKING).
+// Altura do painel do menu — 300 para os 5 itens.
 // Usada por getMenuHitAreas (posição do botão mute) e por drawMenuScreen.
-const MENU_PANEL_H = 330;
+const MENU_PANEL_H = 300;
 
 export function getMenuHitAreas() {
   const cx = CANVAS_W / 2;
@@ -4976,10 +4976,6 @@ export function getMenuHitAreas() {
   const optBtnH = 28;
   const optBtnX = cx - optBtnW / 2;
   const optBtnY = cy + 110;
-  const rankingBtnW = 200;
-  const rankingBtnH = 28;
-  const rankingBtnX = cx - rankingBtnW / 2;
-  const rankingBtnY = cy + 142;
   const gearCx = cx + 210 - 22;
   const gearCy = cy - 138 + 22;
   const gearR = 16;
@@ -4988,7 +4984,7 @@ export function getMenuHitAreas() {
   const muteBtnY = cy - 138 + MENU_PANEL_H - 28;
   const muteBtnW = 76;
   const muteBtnH = 20;
-  return { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH };
+  return { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH };
 }
 
 export function drawMenuScreen(
@@ -5034,7 +5030,7 @@ export function drawMenuScreen(
   ctx.strokeRect(panelX + 4, panelY + 4, panelW - 8, panelH - 8);
 
   // Gear icon — top-right corner of panel (editor de fase)
-  const { gearCx, gearCy, gearR, storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH } = getMenuHitAreas();
+  const { gearCx, gearCy, gearR, storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH } = getMenuHitAreas();
   ctx.fillStyle = 'rgba(55,50,85,0.85)';
   ctx.beginPath();
   ctx.arc(gearCx, gearCy, gearR, 0, Math.PI * 2);
@@ -5152,22 +5148,6 @@ export function drawMenuScreen(
   ctx.fillStyle = optFocused ? FOCUSED_SUB : UNFOCUSED_SUB;
   ctx.font = '9px monospace';
   ctx.fillText('O', cx, optBtnY + (optFocused ? 26 : 25));
-
-  // RANKING button (focus 5) — último item do menu, abre o ranking online
-  const RANKING_BG = 'rgba(232,200,122,0.15)';
-  const RANKING_BORDER = 'rgba(232,200,122,1)';
-  const RANKING_TEXT = 'rgba(232,200,122,1)';
-  const RANKING_SUB = 'rgba(220,190,120,0.7)';
-  const rankingFocused = menuFocus === 5;
-  ctx.fillStyle = rankingFocused ? RANKING_BG : UNFOCUSED_BG;
-  ctx.fillRect(rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH);
-  strokeButtonRect(rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH, rankingFocused, RANKING_BORDER);
-  ctx.fillStyle = rankingFocused ? RANKING_TEXT : UNFOCUSED_TEXT;
-  ctx.font = rankingFocused ? 'bold 14px monospace' : '11px monospace';
-  ctx.fillText('🏆 RANKING', cx, rankingBtnY + (rankingFocused ? 16 : 17));
-  ctx.fillStyle = rankingFocused ? RANKING_SUB : UNFOCUSED_SUB;
-  ctx.font = '9px monospace';
-  ctx.fillText('ESPAÇO', cx, rankingBtnY + (rankingFocused ? 26 : 25));
 
   // Botão mute — canto inferior-esquerdo do painel
   const { muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();

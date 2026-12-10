@@ -3216,7 +3216,7 @@ export default function Game() {
         const rect = canvas.getBoundingClientRect();
         const mx = (e.clientX - rect.left) * (CANVAS_W / rect.width);
         const my = (e.clientY - rect.top) * (CANVAS_H / rect.height);
-        const { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, rankingBtnX, rankingBtnY, rankingBtnW, rankingBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();
+        const { storyBtnX, storyBtnY, storyBtnW, storyBtnH, chapterBtnX, chapterBtnY, chapterBtnW, chapterBtnH, raceBtnX, raceBtnY, raceBtnW, raceBtnH, trainBtnX, trainBtnY, trainBtnW, trainBtnH, optBtnX, optBtnY, optBtnW, optBtnH, gearCx, gearCy, gearR, muteBtnX, muteBtnY, muteBtnW, muteBtnH } = getMenuHitAreas();
         if (raceMenuOpenRef.current) {
           const raceItemY = CANVAS_H / 2 - 38 + raceFocusRef.current * 46;
           const clickedRaceItem = my >= raceItemY - 20 && my <= raceItemY + 12;
@@ -3266,10 +3266,6 @@ export default function Game() {
         if (mx >= optBtnX && mx <= optBtnX + optBtnW && my >= optBtnY && my <= optBtnY + optBtnH) {
           musicTypeRef.current = getMusicType();
           showOptionsRef.current = true;
-          return;
-        }
-        if (mx >= rankingBtnX && mx <= rankingBtnX + rankingBtnW && my >= rankingBtnY && my <= rankingBtnY + rankingBtnH) {
-          openRankingBoardForCurrentSettings();
           return;
         }
         const dx = mx - gearCx;
@@ -4487,10 +4483,10 @@ export default function Game() {
             enterJustPressed.current = false;
           }
         } else if (pauseUpJustPressed.current) {
-          menuFocusRef.current = (menuFocusRef.current - 1 + 6) % 6;
+          menuFocusRef.current = (menuFocusRef.current - 1 + 5) % 5;
           pauseUpJustPressed.current = false;
         } else if (pauseDownJustPressed.current) {
-          menuFocusRef.current = (menuFocusRef.current + 1) % 6;
+          menuFocusRef.current = (menuFocusRef.current + 1) % 5;
           pauseDownJustPressed.current = false;
         } else if (trainingJustPressed.current) {
           trainingJustPressed.current = false;
@@ -4547,9 +4543,7 @@ export default function Game() {
             gs.gamePhase = 'editor';
           }
         } else if (spaceJustPressed.current || enterJustPressed.current) {
-          if (menuFocusRef.current === 5) {
-            openRankingBoardForCurrentSettings();
-          } else if (menuFocusRef.current === 4) {
+          if (menuFocusRef.current === 4) {
             showOptionsRef.current = true;
           } else if (menuFocusRef.current === 3) {
             trainingJustPressed.current = true;
@@ -6779,6 +6773,26 @@ export default function Game() {
           clickCoordsTimerRef.current = setTimeout(() => setClickCoords(null), 4000);
         }}
       />
+      {/* Botão RANKING — canto superior direito, por cima da tela do jogo */}
+      <button
+        onClick={() => openRankingBoardForCurrentSettings()}
+        style={{
+          position: 'absolute',
+          top: 12,
+          right: 12,
+          zIndex: 50,
+          background: 'rgba(0,0,0,0.65)',
+          border: '1px solid rgba(200,160,75,0.8)',
+          borderRadius: 4,
+          color: '#e8c87a',
+          fontFamily: 'monospace',
+          fontWeight: 'bold',
+          fontSize: 13,
+          letterSpacing: 1,
+          padding: '8px 14px',
+          cursor: 'pointer',
+        }}
+      >🏆 RANKING</button>
       {clickCoords && (
         <div
           style={{
